@@ -66,6 +66,14 @@ _Avoid_: Plat, repas
 Le temps où il faut réellement être en cuisine pour une Recette ; la cuisson passive (four, mijotage sans surveillance) n'en fait pas partie.
 _Avoid_: Temps de préparation, temps de cuisine
 
+**Produit de saison**:
+Un fruit ou légume consommé pendant ses mois de saison ; un légume surgelé compte comme de saison toute l'année. La saison est une préférence, jamais un filtre.
+_Avoid_: Produit local, produit frais
+
+**Légume variable**:
+Un emplacement d'une Recette que l'app remplit avec un Produit de saison (ou un légume surgelé), pour qu'une même Recette change au fil de l'année.
+_Avoid_: Légume au choix, garniture, légume libre
+
 **Batch**:
 Une Recette cuisinée en une seule fois en au moins 3 portions (4 ou plus de préférence), mangées à la suite sur les Repas principaux suivants.
 _Avoid_: Fournée, restes, meal prep
