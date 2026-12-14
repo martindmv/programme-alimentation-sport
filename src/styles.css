@@ -1,0 +1,227 @@
+:root {
+  --fond: #f6f5f1;
+  --surface: #ffffff;
+  --texte: #1c2420;
+  --discret: #5f6b65;
+  --accent: #1f5f4a;
+  --accent-clair: #e3efe9;
+  --danger: #a3341f;
+  --alerte: #8a5a00;
+  --bordure: #dedbd2;
+  --rayon: 14px;
+
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--texte);
+  background: var(--fond);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 20px) 12px
+    calc(env(safe-area-inset-left) + 20px);
+  background: color-mix(in srgb, var(--fond) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.pastille {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-clair);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.contenu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px calc(env(safe-area-inset-right) + 16px) 24px calc(env(safe-area-inset-left) + 16px);
+}
+
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 16px 18px;
+}
+
+.carte h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.carte p {
+  margin: 0 0 12px;
+}
+
+.discret {
+  color: var(--discret);
+  font-size: 0.92rem;
+}
+
+.alerte {
+  color: var(--alerte);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.actions.pile {
+  flex-direction: column;
+}
+
+button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondaire {
+  background: var(--accent-clair);
+  color: var(--accent);
+}
+
+button.danger {
+  background: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.actions:not(.pile) button {
+  flex: 1;
+}
+
+.confirmation {
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--fond);
+}
+
+.message {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
+
+.message.succes {
+  color: var(--accent);
+}
+
+.message.erreur {
+  color: var(--danger);
+}
+
+.infos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.infos dt {
+  color: var(--discret);
+}
+
+.infos dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bandeau {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + 16px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.bandeau button {
+  background: #fff;
+  color: var(--accent);
+}
+
+.bandeau button.secondaire {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.6);
+}
+
+.onglets {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  border-top: 1px solid var(--bordure);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.onglets a {
+  flex: 1;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--discret);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.onglets a[aria-current='page'] {
+  color: var(--accent);
+}
