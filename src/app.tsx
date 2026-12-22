@@ -77,7 +77,7 @@ export function App() {
         {ecran === 'reglages' ? (
           <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
         ) : (
-          <Aujourdhui />
+          <Aujourdhui profil={profil} />
         )}
       </main>
       <nav class="onglets" aria-label="Navigation principale">

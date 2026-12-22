@@ -10,3 +10,15 @@ export function formaterDate(iso: string): string {
 export function formaterDateHeure(iso: string): string {
   return dateEtHeure.format(new Date(iso))
 }
+
+const nombres = new Map<number, Intl.NumberFormat>()
+
+/** « 2 800 », « 1,47 » : séparateurs français, au plus `decimales` décimales. */
+export function formaterNombre(valeur: number, decimales = 0): string {
+  let format = nombres.get(decimales)
+  if (!format) {
+    format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: decimales })
+    nombres.set(decimales, format)
+  }
+  return format.format(valeur)
+}
