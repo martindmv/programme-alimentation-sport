@@ -225,3 +225,252 @@ button:disabled {
 .onglets a[aria-current='page'] {
   color: var(--accent);
 }
+
+/* Questionnaire initial */
+
+.carte h2:focus {
+  outline: none;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.question h2,
+.question p {
+  margin: 0;
+}
+
+.question > .actions {
+  margin-top: 6px;
+}
+
+.progression {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progression progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-clair);
+  overflow: hidden;
+}
+
+.progression progress::-webkit-progress-bar {
+  background: var(--accent-clair);
+}
+
+.progression progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.progression progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+input[type='text'],
+select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  /* 16 px minimum : Safari iOS ne zoome pas au focus. */
+  font-size: max(1rem, 16px);
+}
+
+input[type='text']:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.champ-nombre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.champ-nombre input {
+  width: 8em;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.champ-nombre span {
+  color: var(--discret);
+  font-weight: 600;
+}
+
+.choix {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choix label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.choix label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-clair);
+}
+
+.choix input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.vide {
+  color: var(--discret);
+  font-style: italic;
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.liste li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+}
+
+.liste .nom {
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.liste select {
+  min-height: 36px;
+  padding: 4px 8px;
+}
+
+button.retirer {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  background: transparent;
+  color: var(--discret);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.puce {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.ajout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fond);
+}
+
+.ajout-ligne {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ajout-ligne select {
+  flex: 1;
+}
+
+.question .message {
+  margin: 0;
+}
+
+/* Profil dans les Réglages */
+
+.reponses {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.reponses li + li {
+  border-top: 1px solid var(--bordure);
+}
+
+button.reponse {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--texte);
+  font-weight: 400;
+  text-align: left;
+}
+
+.reponse .libelle {
+  color: var(--discret);
+  flex: none;
+}
+
+.reponse .valeur {
+  text-align: right;
+  font-weight: 600;
+}
+
+.restauration {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordure);
+}
+
+.restauration p {
+  margin: 0;
+}

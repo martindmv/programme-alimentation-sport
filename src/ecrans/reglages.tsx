@@ -1,44 +1,116 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
+import { ImportSauvegarde, messageErreur } from '../composants/import-sauvegarde'
+import { reponsesDuProfil, type Profil } from '../profil/profil'
+import { QUESTIONS, type IdQuestion } from '../profil/questions'
 import { baseApp } from '../stockage/base-app'
 import { enregistrerFichier } from '../stockage/fichier'
+import { enregistrerProfil } from '../stockage/profil'
 import { lireDernierExport, noterDernierExport } from '../stockage/reglages'
-import {
-  ErreurSauvegarde,
-  exporter,
-  lireSauvegarde,
-  nomFichierSauvegarde,
-  restaurer,
-  serialiser,
-  type Sauvegarde,
-} from '../stockage/sauvegarde'
+import { exporter, nomFichierSauvegarde, serialiser, type Sauvegarde } from '../stockage/sauvegarde'
 import { formaterDate, formaterDateHeure } from '../format'
+import { Questionnaire } from './questionnaire'
 
 const EXPORT_ANCIEN_APRES_JOURS = 30
 
 type Message = { type: 'succes' | 'erreur'; texte: string }
 type FichierEnAttente = { fichier: File; exporteLe: string }
 
-export function Reglages() {
+interface PropsReglages {
+  profil: Profil
+  onProfilEnregistre: (profil: Profil) => void
+  /** Après un import : les données, Profil compris, ont été remplacées. */
+  onDonneesRestaurees: () => void
+}
+
+/** Ce que l'on modifie : une seule réponse, ou tout le Questionnaire initial rejoué. */
+type Edition = IdQuestion | 'tout'
+
+export function Reglages({ profil, onProfilEnregistre, onDonneesRestaurees }: PropsReglages) {
+  const [edition, setEdition] = useState<Edition | null>(null)
+  const [profilModifie, setProfilModifie] = useState(false)
+
+  if (edition) {
+    const enregistrer = async (nouveau: Profil) => {
+      await enregistrerProfil(await baseApp(), nouveau)
+      onProfilEnregistre(nouveau)
+      setProfilModifie(true)
+      setEdition(null)
+    }
+    return (
+      <Questionnaire
+        key={edition}
+        initial={reponsesDuProfil(profil)}
+        ids={edition === 'tout' ? undefined : [edition]}
+        libelleFin="Enregistrer"
+        onTermine={enregistrer}
+        onAnnuler={() => setEdition(null)}
+      />
+    )
+  }
+
   return (
     <>
-      <SectionSauvegarde />
+      <SectionProfil
+        profil={profil}
+        modifie={profilModifie}
+        onModifier={(e) => {
+          setProfilModifie(false)
+          setEdition(e)
+        }}
+      />
+      <SectionSauvegarde onRestaure={onDonneesRestaurees} />
       <SectionAPropos />
     </>
   )
 }
 
-function SectionSauvegarde() {
+function SectionProfil({
+  profil,
+  modifie,
+  onModifier,
+}: {
+  profil: Profil
+  modifie: boolean
+  onModifier: (edition: Edition) => void
+}) {
+  return (
+    <section class="carte">
+      <h2>Profil</h2>
+      <p class="discret">Touchez une réponse pour la modifier. Modifié le {formaterDate(profil.modifieLe)}.</p>
+      <ul class="reponses">
+        {QUESTIONS.map((q) => (
+          <li key={q.id}>
+            <button type="button" class="reponse" onClick={() => onModifier(q.id)}>
+              <span class="libelle">{q.libelle}</span>
+              <span class="valeur">{q.resume(profil)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="actions pile">
+        <button type="button" class="secondaire" onClick={() => onModifier('tout')}>
+          Rejouer le Questionnaire initial
+        </button>
+      </div>
+      {modifie && (
+        <p class="message succes" role="status">
+          Profil enregistré.
+        </p>
+      )}
+    </section>
+  )
+}
+
+function SectionSauvegarde({ onRestaure }: { onRestaure: () => void }) {
   const [dernierExport, setDernierExport] = useState<string | undefined | null>(null)
   const [enCours, setEnCours] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
-  const [aConfirmer, setAConfirmer] = useState<Sauvegarde | null>(null)
   const [enAttente, setEnAttente] = useState<FichierEnAttente | null>(null)
-  const selecteur = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void baseApp()
       .then(lireDernierExport)
-      .then(setDernierExport, (e: unknown) => setMessage(messageErreur(e)))
+      .then(setDernierExport, (e: unknown) => setMessage({ type: 'erreur', texte: messageErreur(e) }))
   }, [])
 
   async function agir(action: () => Promise<void>) {
@@ -47,7 +119,7 @@ function SectionSauvegarde() {
     try {
       await action()
     } catch (e) {
-      setMessage(messageErreur(e))
+      setMessage({ type: 'erreur', texte: messageErreur(e) })
     } finally {
       setEnCours(false)
     }
@@ -76,24 +148,11 @@ function SectionSauvegarde() {
       await remettre({ fichier, exporteLe: sauvegarde.exporteLe })
     })
 
-  const lireFichierChoisi = (evenement: Event) => {
-    const champ = evenement.currentTarget as HTMLInputElement
-    const fichier = champ.files?.[0]
-    champ.value = '' // pour pouvoir choisir à nouveau le même fichier
-    if (!fichier) return
-    void agir(async () => {
-      const db = await baseApp()
-      setAConfirmer(lireSauvegarde(await fichier.text(), db.version))
-    })
+  const importee = (sauvegarde: Sauvegarde) => {
+    setDernierExport(sauvegarde.exporteLe)
+    setMessage({ type: 'succes', texte: 'Données restaurées.' })
+    onRestaure()
   }
-
-  const confirmerImport = (sauvegarde: Sauvegarde) =>
-    agir(async () => {
-      await restaurer(await baseApp(), sauvegarde)
-      setAConfirmer(null)
-      setDernierExport(sauvegarde.exporteLe)
-      setMessage({ type: 'succes', texte: 'Données restaurées.' })
-    })
 
   return (
     <section class="carte">
@@ -104,44 +163,18 @@ function SectionSauvegarde() {
       </p>
       <EtatDernierExport dernierExport={dernierExport} />
 
-      {aConfirmer ? (
-        <div class="confirmation" role="alertdialog" aria-labelledby="titre-confirmation">
-          <p id="titre-confirmation">
-            <strong>Sauvegarde du {formaterDateHeure(aConfirmer.exporteLe)}</strong>
-          </p>
-          <p>L’import remplacera toutes les données de cet appareil par celles de ce fichier.</p>
-          <div class="actions">
-            <button type="button" class="secondaire" disabled={enCours} onClick={() => setAConfirmer(null)}>
-              Annuler
-            </button>
-            <button type="button" class="danger" disabled={enCours} onClick={() => void confirmerImport(aConfirmer)}>
-              Remplacer mes données
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div class="actions pile">
-          {enAttente ? (
-            <button type="button" disabled={enCours} onClick={() => void agir(() => remettre(enAttente))}>
-              Enregistrer le fichier
-            </button>
-          ) : (
-            <button type="button" disabled={enCours} onClick={() => void exporterDonnees()}>
-              Exporter mes données
-            </button>
-          )}
-          <button type="button" class="secondaire" disabled={enCours} onClick={() => selecteur.current?.click()}>
-            Importer une sauvegarde
+      <div class="actions pile">
+        {enAttente ? (
+          <button type="button" disabled={enCours} onClick={() => void agir(() => remettre(enAttente))}>
+            Enregistrer le fichier
           </button>
-          <input
-            ref={selecteur}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={lireFichierChoisi}
-          />
-        </div>
-      )}
+        ) : (
+          <button type="button" disabled={enCours} onClick={() => void exporterDonnees()}>
+            Exporter mes données
+          </button>
+        )}
+        <ImportSauvegarde libelle="Importer une sauvegarde" disabled={enCours} onRestaure={importee} />
+      </div>
 
       {message && (
         <p class={`message ${message.type}`} role={message.type === 'erreur' ? 'alert' : 'status'}>
@@ -190,8 +223,3 @@ function SectionAPropos() {
   )
 }
 
-function messageErreur(erreur: unknown): Message {
-  if (erreur instanceof ErreurSauvegarde) return { type: 'erreur', texte: erreur.message }
-  console.error(erreur)
-  return { type: 'erreur', texte: 'Une erreur inattendue est survenue.' }
-}

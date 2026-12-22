@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ouvrirBase, type Base, type Migration } from './base'
 import { MIGRATIONS, MAGASIN_REGLAGES } from './schema'
 import { lireDernierExport, noterDernierExport } from './reglages'
+import { enregistrerProfil, lireProfil } from './profil'
+import { profilExemple } from '../test/profil-exemple'
 import {
   ErreurSauvegarde,
   exporter,
@@ -15,14 +17,13 @@ import {
 } from './sauvegarde'
 
 // Magasins tels que les issues suivantes en ajouteront : clé dans la valeur,
-// clé auto-incrémentée avec index, et clé hors de la valeur.
+// et clé auto-incrémentée avec index. Le Profil couvre la clé hors de la valeur.
 const MIGRATIONS_TEST: Migration[] = [
   ...MIGRATIONS,
   (db) => {
     db.createObjectStore('pesees', { keyPath: 'date' })
     const seances = db.createObjectStore('seances', { keyPath: 'id', autoIncrement: true })
     seances.createIndex('parDate', 'date')
-    db.createObjectStore('profil')
   },
 ]
 const VERSION_TEST = MIGRATIONS_TEST.length
@@ -45,7 +46,7 @@ async function remplir(db: Base): Promise<void> {
   await db.put('pesees', { date: '2026-12-13', kg: 71.1 })
   await db.add('seances', { date: '2026-12-12', nom: 'Full body A', series: [{ exercice: 'Squat', charges: [60, 60, 62.5] }] })
   await db.add('seances', { date: '2026-12-14', nom: 'Full body B', series: [] })
-  await db.put('profil', { tailleCm: 180, exclusions: ['épicé', 'wrap'], congelateur: true, notes: null }, 'profil')
+  await enregistrerProfil(db, profilExemple())
   await noterDernierExport(db, '2026-12-01T08:00:00.000Z')
 }
 
@@ -54,7 +55,7 @@ async function contenu(db: Base) {
     pesees: await db.getAll('pesees'),
     seances: await db.getAll('seances'),
     seancesParDate: await db.getAllFromIndex('seances', 'parDate'),
-    profil: await db.get('profil', 'profil'),
+    profil: await lireProfil(db),
     reglages: await db.getAllKeys(MAGASIN_REGLAGES),
   }
 }
@@ -122,7 +123,7 @@ describe('export puis import', () => {
   })
 
   it("accepte la sauvegarde d'une version antérieure de la base", async () => {
-    const ancienne = await ouvrir(MIGRATIONS)
+    const ancienne = await ouvrir(MIGRATIONS.slice(0, 1))
     await noterDernierExport(ancienne, '2026-12-01T08:00:00.000Z')
     const texte = serialiser(await exporter(ancienne))
 
@@ -199,7 +200,7 @@ describe('export', () => {
 
 describe('ouverture de la base', () => {
   it('applique les nouvelles migrations sans perdre les données existantes', async () => {
-    const v1 = await ouvrir(MIGRATIONS)
+    const v1 = await ouvrir(MIGRATIONS.slice(0, 1))
     await noterDernierExport(v1, '2026-12-01T08:00:00.000Z')
     v1.close()
 
