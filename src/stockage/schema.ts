@@ -9,11 +9,16 @@ import type { Migration } from './base'
  * ne restaurerait pas les données à l'identique.
  */
 export const MAGASIN_REGLAGES = 'reglages'
+export const MAGASIN_PROFIL = 'profil'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
   (db) => {
     db.createObjectStore(MAGASIN_REGLAGES)
+  },
+  // v2 : le Profil, seul enregistrement du magasin (clé hors ligne, voir stockage/profil.ts).
+  (db) => {
+    db.createObjectStore(MAGASIN_PROFIL)
   },
 ]
 
