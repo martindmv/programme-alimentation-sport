@@ -67,7 +67,7 @@ Le temps où il faut réellement être en cuisine pour une Recette ; la cuisson 
 _Avoid_: Temps de préparation, temps de cuisine
 
 **Produit de saison**:
-Un fruit ou légume consommé pendant ses mois de saison ; un légume surgelé compte comme de saison toute l'année. La saison est une préférence, jamais un filtre.
+Un fruit ou légume consommé pendant ses mois de saison ; un légume surgelé compte comme de saison toute l'année, tout comme l'oignon, l'ail et l'échalote, qui se conservent. La saison est une préférence, jamais un filtre.
 _Avoid_: Produit local, produit frais
 
 **Légume variable**:
@@ -95,7 +95,7 @@ Un Repas principal qui n'est pas une portion de Batch (resto, invitation, pizza 
 _Avoid_: Repas dehors, repas remplacé, écart, cheat meal, repas libre
 
 **Exclusion**:
-Une préférence du Profil qui écarte définitivement une Recette, soit par un ingrédient, soit par une étiquette (ex. épicé, wrap).
+Une préférence du Profil qui écarte définitivement une Recette, soit par un ingrédient, soit par une étiquette (ex. pimenté, wrap). L'étiquette « pimenté » vise le piquant (harissa, piment…), pas les épices (curry, cumin…).
 _Avoid_: Interdit, allergie
 
 **Limite de fréquence**:

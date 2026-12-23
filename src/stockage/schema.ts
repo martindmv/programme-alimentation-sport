@@ -1,3 +1,4 @@
+import type { IDBPObjectStore } from 'idb'
 import type { Migration } from './base'
 
 /**
@@ -20,6 +21,36 @@ export const MIGRATIONS: readonly Migration[] = [
   (db) => {
     db.createObjectStore(MAGASIN_PROFIL)
   },
+  // v3 : l'étiquette d'Exclusion « épicé » devient « pimenté » : elle a toujours visé le piquant, pas les épices.
+  (_db, tx) => {
+    void renommerEtiquetteExclusion(tx.objectStore(MAGASIN_PROFIL), 'épicé', 'pimenté')
+  },
 ]
 
 export const VERSION_SCHEMA = MIGRATIONS.length
+
+/**
+ * Renomme une étiquette d'Exclusion dans les Profils du magasin. Si le Profil
+ * exclut déjà la nouvelle, l'ancienne est simplement retirée : un doublon
+ * rendrait le Profil invalide, donc illisible.
+ * Volontairement sans dépendance au code du Profil : une migration publiée ne change plus.
+ */
+async function renommerEtiquetteExclusion(
+  magasin: IDBPObjectStore<unknown, string[], typeof MAGASIN_PROFIL, 'versionchange'>,
+  ancienne: string,
+  nouvelle: string,
+): Promise<void> {
+  const estEtiquette = (e: unknown, valeur: string) =>
+    typeof e === 'object' && e !== null && 'type' in e && e.type === 'etiquette' && 'valeur' in e && e.valeur === valeur
+  for (let curseur = await magasin.openCursor(); curseur; curseur = await curseur.continue()) {
+    const profil: unknown = curseur.value
+    if (typeof profil !== 'object' || profil === null || !('exclusions' in profil) || !Array.isArray(profil.exclusions)) continue
+    const exclusions: unknown[] = profil.exclusions
+    if (!exclusions.some((e) => estEtiquette(e, ancienne))) continue
+    const dejaExclue = exclusions.some((e) => estEtiquette(e, nouvelle))
+    const renommees = dejaExclue
+      ? exclusions.filter((e) => !estEtiquette(e, ancienne))
+      : exclusions.map((e) => (estEtiquette(e, ancienne) ? { type: 'etiquette', valeur: nouvelle } : e))
+    await curseur.update({ ...profil, exclusions: renommees })
+  }
+}

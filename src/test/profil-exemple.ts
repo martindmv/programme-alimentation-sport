@@ -15,7 +15,7 @@ export function profilExemple(): Profil {
       { nom: 'tennis', parSemaine: 1 },
     ],
     exclusions: [
-      { type: 'etiquette', valeur: 'épicé' },
+      { type: 'etiquette', valeur: 'pimenté' },
       { type: 'etiquette', valeur: 'wrap' },
     ],
     limitesDeFrequence: [

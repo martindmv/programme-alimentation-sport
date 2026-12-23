@@ -90,6 +90,17 @@ describe('Saison', () => {
     }
   })
 
+  it("l'oignon, l'ail et l'échalote sont de saison toute l'année, quoi qu'en dise l'ADEME", () => {
+    // L'ADEME : oignon de septembre à avril, ail de juillet à décembre, échalote d'octobre à décembre.
+    for (const mois of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const) {
+      expect(estDeSaison(INGREDIENTS.oignon, mois)).toBe(true)
+      expect(estDeSaison(INGREDIENTS.ail, mois)).toBe(true)
+      expect(estDeSaison(INGREDIENTS.echalote, mois)).toBe(true)
+    }
+    // Une Recette dont le seul légume fixe est l'oignon reste de saison en juillet.
+    expect(estRecetteDeSaison(recetteDeBase('pates-thon-tomate'), JUILLET)).toBe(true)
+  })
+
   it('une Recette sans fruit ni légume est toujours de saison', () => {
     const sansLegume = recette({ ingredients: [{ ingredient: 'pates', g: 100 }, { ingredient: 'thon-naturel', g: 120 }] })
     expect(estRecetteDeSaison(sansLegume, JANVIER)).toBe(true)

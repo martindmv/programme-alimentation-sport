@@ -128,7 +128,7 @@ export const QUESTIONS: readonly Question[] = [
     id: 'exclusions',
     libelle: 'Exclusions',
     titre: 'Que ne voulez-vous jamais manger ?',
-    aide: 'Une Exclusion écarte définitivement les Recettes qui contiennent un ingrédient, ou qui portent une étiquette (épicé, wrap…).',
+    aide: 'Une Exclusion écarte définitivement les Recettes qui contiennent un ingrédient, ou qui portent une étiquette (pimenté, wrap…).',
     erreur: (r) => {
       const exclusions = r.exclusions
       if (!Array.isArray(exclusions)) return 'Réponse invalide.'
