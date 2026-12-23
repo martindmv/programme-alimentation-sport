@@ -18,7 +18,7 @@ import {
  */
 
 /** Les étiquettes d'une Recette, sur lesquelles une Exclusion du Profil peut porter. */
-export const ETIQUETTES = ['épicé', 'wrap', 'au four', 'mijoté', 'poêlée', 'poisson', 'végétarien'] as const
+export const ETIQUETTES = ['pimenté', 'wrap', 'au four', 'mijoté', 'poêlée', 'poisson', 'végétarien'] as const
 export type Etiquette = (typeof ETIQUETTES)[number]
 
 /** Un Batch compte au moins 3 portions. */

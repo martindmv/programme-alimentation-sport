@@ -95,7 +95,7 @@ Un Repas principal qui n'est pas une portion de Batch (resto, invitation, pizza 
 _Avoid_: Repas dehors, repas remplacé, écart, cheat meal, repas libre
 
 **Exclusion**:
-Une préférence du Profil qui écarte définitivement une Recette, soit par un ingrédient, soit par une étiquette (ex. épicé, wrap).
+Une préférence du Profil qui écarte définitivement une Recette, soit par un ingrédient, soit par une étiquette (ex. pimenté, wrap). L'étiquette « pimenté » vise le piquant (harissa, piment…), pas les épices (curry, cumin…).
 _Avoid_: Interdit, allergie
 
 **Limite de fréquence**:

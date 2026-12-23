@@ -64,7 +64,7 @@ describe('Questionnaire initial', () => {
     expect(resumes).toMatchObject({
       poids: '71,5 kg',
       sports: 'Foot (toutes les 1 à 2 semaines), Tennis (1 fois par semaine)',
-      exclusions: 'Étiquettes : épicé, wrap',
+      exclusions: 'Étiquettes : pimenté, wrap',
       limites: 'Bœuf : 1 Batch toutes les 2 semaines ; thon : 1 Batch toutes les 2 semaines',
       jourCourses: 'Samedi',
       congelateur: 'Oui',

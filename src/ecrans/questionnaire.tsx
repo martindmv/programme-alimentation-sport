@@ -375,7 +375,7 @@ function ChampSports({ reponses, modifier }: PropsChamp) {
   )
 }
 
-const ETIQUETTES_SUGGEREES = ['épicé', 'wrap'] as const
+const ETIQUETTES_SUGGEREES = ['pimenté', 'wrap'] as const
 const TYPES_EXCLUSION: Record<TypeExclusion, string> = { ingredient: 'Ingrédient', etiquette: 'Étiquette' }
 
 function ChampExclusions({ reponses, modifier }: PropsChamp) {
@@ -422,7 +422,7 @@ function ChampExclusions({ reponses, modifier }: PropsChamp) {
       <div class="ajout">
         <input
           type="text"
-          placeholder={type === 'ingredient' ? 'Ex. coriandre' : 'Ex. épicé'}
+          placeholder={type === 'ingredient' ? 'Ex. coriandre' : 'Ex. pimenté'}
           aria-label="Ingrédient ou étiquette à exclure"
           value={valeur}
           onInput={(e) => setValeur(e.currentTarget.value)}
