@@ -1,21 +1,67 @@
+/*
+ * Direction visuelle « Jour de marché » : sobre, chaleureuse, aérée.
+ * Fond blanc, encre verte très sombre ; la couleur vient des aliments
+ * (pastilles), le basilic est réservé aux actions, le jaune œuf au repère du jour.
+ * Pas de cartes : on sépare par l'espace et par de fins filets.
+ */
+
 :root {
-  --fond: #f6f5f1;
-  --surface: #ffffff;
-  --texte: #1c2420;
-  --discret: #5f6b65;
-  --accent: #1f5f4a;
-  --accent-clair: #e3efe9;
-  --danger: #a3341f;
-  --alerte: #8a5a00;
-  --bordure: #dedbd2;
-  --rayon: 14px;
+  /* Couleurs de base */
+  --blanc: #ffffff;
+  --encre: #1e2a24;
+  --encre-douce: #5a655f; /* 6:1 sur blanc */
+  --filet: #e8e3da;
+  --filet-fort: #8e938b; /* bord des champs : 3:1 sur blanc */
+  --pois-chiche: #f4f0e8; /* surface rare : zones d'ajout, confirmation */
+  --basilic: #2e7a4e; /* actions : 5,2:1 avec le blanc */
+  --basilic-fonce: #22603c;
+  --basilic-pale: #e4f0e8;
+  --jaune-oeuf: #f2c230; /* repère du jour, jamais pour du texte sur blanc */
+  --tomate: #b3392b; /* erreurs et actions destructrices */
+  --tomate-pale: #fbe9e5;
+  --ambre: #8a5a00; /* avertissements */
+
+  /* Couleurs des aliments : voir composants/pastille.tsx */
+  --aliment-neutre: #cfc8bc;
+
+  /* Typographies */
+  --police-titre: 'Bricolage Grotesque', 'Hanken Grotesk', -apple-system, sans-serif;
+  --police-texte: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Échelle typographique (tierce majeure, base 17 px) */
+  --taille-xs: 0.8rem;
+  --taille-s: 0.9rem;
+  --taille-m: 1rem;
+  --taille-l: 1.25rem;
+  --taille-xl: 1.6rem;
+  --taille-2xl: 2.1rem;
+  --taille-3xl: 3.25rem;
+
+  /* Espacements (base 4 px) */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+  --e-8: 64px;
+
+  /* Rayons : selon le rôle, pas un seul pour tout */
+  --rayon-champ: 10px;
+  --rayon-bouton: 14px;
+  --rayon-rond: 999px;
+
+  /* Mise en page */
+  --largeur-texte: 38rem;
+  --marge-ecran: 20px;
 
   color-scheme: light;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--police-texte);
   font-size: 17px;
-  line-height: 1.45;
-  color: var(--texte);
-  background: var(--fond);
+  line-height: 1.5;
+  color: var(--encre);
+  background: var(--blanc);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -29,6 +75,52 @@ body {
   min-height: 100dvh;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--police-titre);
+  font-optical-sizing: auto;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--taille-2xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: var(--taille-l);
+  font-weight: 650;
+}
+
+h3 {
+  font-size: var(--taille-m);
+  font-weight: 650;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 3px solid var(--basilic);
+  outline-offset: 2px;
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ———————————————————— Coque de l'app ———————————————————— */
+
 .app {
   min-height: 100dvh;
   display: flex;
@@ -38,30 +130,34 @@ body {
 .entete {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 20px) 12px
-    calc(env(safe-area-inset-left) + 20px);
-  background: color-mix(in srgb, var(--fond) 92%, transparent);
+  gap: var(--e-3);
+  padding: calc(env(safe-area-inset-top) + var(--e-4)) calc(env(safe-area-inset-right) + var(--marge-ecran))
+    var(--e-3) calc(env(safe-area-inset-left) + var(--marge-ecran));
+  background: color-mix(in srgb, var(--blanc) 92%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-.entete h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.2;
+.entete .sous-titre {
+  margin: var(--e-1) 0 0;
+  color: var(--encre-douce);
 }
 
-.pastille {
+.entete .sous-titre::first-letter {
+  text-transform: uppercase;
+}
+
+.pastille-etat {
+  flex: none;
   padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--accent-clair);
-  color: var(--accent);
-  font-size: 0.8rem;
+  border-radius: var(--rayon-rond);
+  background: var(--pois-chiche);
+  color: var(--encre-douce);
+  font-size: var(--taille-xs);
   font-weight: 600;
 }
 
@@ -69,40 +165,484 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 8px calc(env(safe-area-inset-right) + 16px) 24px calc(env(safe-area-inset-left) + 16px);
+  gap: var(--e-7);
+  width: 100%;
+  padding: var(--e-4) calc(env(safe-area-inset-right) + var(--marge-ecran)) var(--e-7)
+    calc(env(safe-area-inset-left) + var(--marge-ecran));
 }
 
-.carte {
-  background: var(--surface);
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon);
-  padding: 16px 18px;
+/* ———————————————————— Navigation ———————————————————— */
+
+.navigation {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--e-2);
+  padding: var(--e-2) calc(env(safe-area-inset-right) + var(--e-3)) calc(env(safe-area-inset-bottom) + var(--e-2))
+    calc(env(safe-area-inset-left) + var(--e-3));
+  border-top: 1px solid var(--filet);
+  background: color-mix(in srgb, var(--blanc) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-.carte h2 {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
+.navigation .nom-app {
+  display: none;
 }
 
-.carte p {
-  margin: 0 0 12px;
+.navigation a {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--rayon-bouton);
+  color: var(--encre-douce);
+  text-decoration: none;
+  font-weight: 600;
 }
+
+.navigation a[aria-current='page'] {
+  background: var(--basilic-pale);
+  color: var(--basilic-fonce);
+}
+
+/* ———————————————————— Boutons ———————————————————— */
+
+button,
+.bouton {
+  min-height: 48px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--rayon-bouton);
+  background: var(--basilic);
+  color: var(--blanc);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--basilic-fonce);
+}
+
+button.secondaire {
+  background: var(--basilic-pale);
+  color: var(--basilic-fonce);
+}
+
+button.secondaire:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--basilic-pale) 80%, var(--basilic));
+}
+
+button.discret {
+  min-height: 44px;
+  padding: 10px 4px;
+  background: transparent;
+  color: var(--basilic);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+button.discret:hover:not(:disabled) {
+  background: transparent;
+  color: var(--basilic-fonce);
+}
+
+button.danger {
+  background: var(--tomate);
+}
+
+button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tomate) 85%, black);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Bouton en cours : le libellé reste lisible, une roue tourne à sa gauche. */
+button[aria-busy='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  opacity: 0.8;
+}
+
+button[aria-busy='true']::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tourner 700ms linear infinite;
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/*
+ * Bouton épais « Mangé » : il s'enfonce sous le doigt et reste enfoncé une
+ * fois le repas mangé. Réservé à cette seule action.
+ */
+button.bouton-mange {
+  --epaisseur: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: 56px;
+  margin-bottom: var(--epaisseur);
+  padding: 14px 28px;
+  border-radius: 16px;
+  background: var(--basilic);
+  box-shadow: 0 var(--epaisseur) 0 var(--basilic-fonce);
+  font-size: var(--taille-l);
+  font-family: var(--police-titre);
+  font-weight: 700;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out,
+    background-color 160ms ease;
+}
+
+button.bouton-mange:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--basilic) 92%, white);
+}
+
+button.bouton-mange:active,
+button.bouton-mange[aria-pressed='true'] {
+  transform: translateY(var(--epaisseur));
+  box-shadow: 0 0 0 var(--basilic-fonce);
+}
+
+button.bouton-mange[aria-pressed='true'] {
+  background: var(--basilic-pale);
+  color: var(--basilic-fonce);
+}
+
+button.bouton-mange[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--basilic-pale) 85%, var(--basilic));
+}
+
+button.bouton-mange.compact {
+  --epaisseur: 3px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: var(--taille-s);
+}
+
+.bouton-mange svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+/* ———————————————————— Champs ———————————————————— */
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  max-width: 24rem;
+}
+
+.champ label {
+  font-weight: 650;
+}
+
+.champ .aide {
+  margin: 0;
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+}
+
+.champ .saisie {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.champ .unite {
+  color: var(--encre-douce);
+  font-weight: 600;
+}
+
+.champ .erreur-champ {
+  margin: 0;
+  color: var(--tomate);
+  font-size: var(--taille-s);
+  font-weight: 600;
+}
+
+input[type='text'],
+input[type='number'],
+select {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--filet-fort);
+  border-radius: var(--rayon-champ);
+  background: var(--blanc);
+  color: var(--encre);
+  font: inherit;
+  /* 16 px minimum : Safari iOS ne zoome pas au focus. */
+  font-size: max(1rem, 16px);
+}
+
+input[type='text']:focus-visible,
+input[type='number']:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--basilic);
+  outline-offset: 1px;
+  border-color: var(--basilic);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--tomate);
+  box-shadow: inset 0 0 0 1px var(--tomate);
+}
+
+.champ .saisie input {
+  width: 8em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ———————————————————— Pastilles et barre de calories ———————————————————— */
+
+.pastille {
+  display: inline-block;
+  flex: none;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 50%;
+  background: var(--couleur, var(--aliment-neutre));
+}
+
+/* Aliment sans couleur définie : un rond ajouré, distinct de toute couleur d'aliment. */
+.pastille.neutre {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--aliment-neutre) 0 2px,
+    var(--blanc) 2px 4px
+  );
+  box-shadow: inset 0 0 0 1.5px var(--aliment-neutre);
+}
+
+.barre-calories {
+  display: flex;
+  height: 16px;
+  border-radius: var(--rayon-rond);
+  overflow: hidden;
+  background: var(--pois-chiche);
+}
+
+.barre-calories .segment {
+  flex: none;
+  min-width: 4px;
+  height: 100%;
+  background: var(--couleur, var(--aliment-neutre));
+  /* Un fin blanc sépare deux aliments voisins. */
+  box-shadow: inset -2px 0 0 var(--blanc);
+  /* Un aliment coché « Mangé » pousse dans la barre depuis la gauche. */
+  animation: pousser 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pousser {
+  from {
+    min-width: 0;
+    max-width: 0;
+  }
+  to {
+    max-width: 100%;
+  }
+}
+
+.barre-calories .segment.neutre {
+  background: repeating-linear-gradient(-45deg, var(--aliment-neutre) 0 3px, #e6e0d6 3px 6px);
+}
+
+/* ———————————————————— États : vide, chargement, erreur ———————————————————— */
+
+.etat-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-3);
+  max-width: var(--largeur-texte);
+  padding: var(--e-5) 0;
+}
+
+.etat-vide p {
+  margin: 0;
+  color: var(--encre-douce);
+}
+
+.etat-vide .action {
+  margin-top: var(--e-2);
+}
+
+/* L'étal : quelques pastilles posées, motif propre aux états vides. */
+.etal {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: var(--e-2);
+}
+
+.etal .pastille:nth-child(1) {
+  font-size: 34px;
+}
+
+.etal .pastille:nth-child(2) {
+  font-size: 22px;
+}
+
+.etal .pastille:nth-child(3) {
+  font-size: 28px;
+}
+
+.etal .pastille:nth-child(4) {
+  font-size: 16px;
+}
+
+.chargement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-6);
+  padding: var(--e-4) 0;
+  /* Pas de squelette pour un chargement éclair : il n'apparaît qu'après 300 ms. */
+  animation: apparaitre 200ms ease 300ms both;
+}
+
+.chargement .ligne-fantome {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-4);
+}
+
+.chargement .rond,
+.chargement .trait {
+  background: var(--filet);
+  animation: respirer 1.4s ease-in-out infinite;
+}
+
+.chargement .rond {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.chargement .traits {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chargement .trait {
+  height: 14px;
+  border-radius: var(--rayon-rond);
+}
+
+.chargement .trait.court {
+  width: 40%;
+}
+
+.chargement .trait.moyen {
+  width: 70%;
+}
+
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes respirer {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.erreur {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-1) var(--e-3);
+  max-width: var(--largeur-texte);
+  padding: var(--e-4);
+  border-radius: var(--rayon-bouton);
+  background: var(--tomate-pale);
+}
+
+.erreur .signe {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tomate);
+  color: var(--blanc);
+  font-weight: 800;
+}
+
+.erreur h2 {
+  font-size: var(--taille-m);
+  align-self: center;
+}
+
+.erreur p {
+  margin: 0;
+}
+
+.erreur .action {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: var(--e-2);
+}
+
+/* ———————————————————— Messages et éléments communs ———————————————————— */
 
 .discret {
-  color: var(--discret);
-  font-size: 0.92rem;
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
 }
 
 .alerte {
-  color: var(--alerte);
+  color: var(--ambre);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--taille-s);
+}
+
+.message {
+  margin: var(--e-3) 0 0;
+  font-size: var(--taille-s);
+  font-weight: 600;
+}
+
+.message.succes {
+  color: var(--basilic);
+}
+
+.message.erreur {
+  color: var(--tomate);
 }
 
 .actions {
   display: flex;
-  gap: 10px;
+  gap: var(--e-3);
   flex-wrap: wrap;
 }
 
@@ -110,65 +650,25 @@ body {
   flex-direction: column;
 }
 
-button {
-  min-height: 44px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button.secondaire {
-  background: var(--accent-clair);
-  color: var(--accent);
-}
-
-button.danger {
-  background: var(--danger);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .actions:not(.pile) button {
   flex: 1;
 }
 
 .confirmation {
-  border: 1px solid var(--bordure);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--fond);
-}
-
-.message {
-  margin: 12px 0 0;
-  font-size: 0.95rem;
-}
-
-.message.succes {
-  color: var(--accent);
-}
-
-.message.erreur {
-  color: var(--danger);
+  border-radius: var(--rayon-bouton);
+  padding: var(--e-4);
+  background: var(--pois-chiche);
 }
 
 .infos {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 16px;
+  gap: var(--e-2) var(--e-4);
   margin: 0;
 }
 
 .infos dt {
-  color: var(--discret);
+  color: var(--encre-douce);
 }
 
 .infos dd {
@@ -180,53 +680,52 @@ button:disabled {
 .bandeau {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 0 calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + 16px);
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #fff;
+  gap: var(--e-3);
+  margin: 0 calc(env(safe-area-inset-right) + var(--marge-ecran)) var(--e-2)
+    calc(env(safe-area-inset-left) + var(--marge-ecran));
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--rayon-bouton);
+  background: var(--encre);
+  color: var(--blanc);
 }
 
 .bandeau button {
-  background: #fff;
-  color: var(--accent);
+  background: var(--blanc);
+  color: var(--encre);
+}
+
+.bandeau button:hover:not(:disabled) {
+  background: var(--pois-chiche);
 }
 
 .bandeau button.secondaire {
   background: transparent;
-  color: #fff;
-  border: 1px solid rgb(255 255 255 / 0.6);
+  color: var(--blanc);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
 }
 
-.onglets {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  border-top: 1px solid var(--bordure);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+/*
+ * Sections des écrans pas encore redessinés (Questionnaire, Réglages) :
+ * plus de boîte, seulement de l'espace et un filet entre deux sections.
+ */
+.carte {
+  max-width: var(--largeur-texte);
 }
 
-.onglets a {
-  flex: 1;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--discret);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
+.carte + .carte {
+  padding-top: var(--e-7);
+  border-top: 1px solid var(--filet);
 }
 
-.onglets a[aria-current='page'] {
-  color: var(--accent);
+.carte h2 {
+  margin: 0 0 var(--e-3);
 }
 
-/* Questionnaire initial */
+.carte p {
+  margin: 0 0 var(--e-3);
+}
+
+/* ———————————————————— Questionnaire initial ———————————————————— */
 
 .carte h2:focus {
   outline: none;
@@ -235,7 +734,11 @@ button:disabled {
 .question {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--e-4);
+}
+
+.question h2 {
+  font-size: var(--taille-xl);
 }
 
 .question h2,
@@ -244,93 +747,85 @@ button:disabled {
 }
 
 .question > .actions {
-  margin-top: 6px;
+  margin-top: var(--e-3);
 }
 
 .progression {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--e-2);
 }
 
 .progression progress {
   width: 100%;
-  height: 6px;
+  height: 8px;
   appearance: none;
   border: none;
-  border-radius: 999px;
-  background: var(--accent-clair);
+  border-radius: var(--rayon-rond);
+  background: var(--pois-chiche);
   overflow: hidden;
 }
 
 .progression progress::-webkit-progress-bar {
-  background: var(--accent-clair);
+  background: var(--pois-chiche);
 }
 
 .progression progress::-webkit-progress-value {
-  background: var(--accent);
+  background: var(--basilic);
+  border-radius: var(--rayon-rond);
 }
 
 .progression progress::-moz-progress-bar {
-  background: var(--accent);
-}
-
-input[type='text'],
-select {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--bordure);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--texte);
-  font: inherit;
-  /* 16 px minimum : Safari iOS ne zoome pas au focus. */
-  font-size: max(1rem, 16px);
-}
-
-input[type='text']:focus,
-select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  background: var(--basilic);
+  border-radius: var(--rayon-rond);
 }
 
 .champ-nombre {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--e-3);
 }
 
 .champ-nombre input {
-  width: 8em;
-  font-size: 1.4rem;
+  width: 6em;
+  font-family: var(--police-titre);
+  font-size: var(--taille-xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .champ-nombre span {
-  color: var(--discret);
+  color: var(--encre-douce);
   font-weight: 600;
 }
 
 .choix {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--e-2);
 }
 
 .choix label {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 1px solid var(--bordure);
-  border-radius: 12px;
+  gap: var(--e-3);
+  min-height: 52px;
+  padding: 10px var(--e-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-bouton);
   cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.choix label:hover {
+  border-color: var(--filet-fort);
 }
 
 .choix label:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-clair);
+  border-color: var(--basilic);
+  background: var(--basilic-pale);
 }
 
 .choix input {
@@ -338,12 +833,11 @@ select:focus {
   height: 20px;
   margin: 0;
   flex: none;
-  accent-color: var(--accent);
+  accent-color: var(--basilic);
 }
 
 .vide {
-  color: var(--discret);
-  font-style: italic;
+  color: var(--encre-douce);
 }
 
 .liste {
@@ -352,17 +846,15 @@ select:focus {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .liste li {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--bordure);
-  border-radius: 12px;
+  gap: var(--e-1) var(--e-3);
+  padding: var(--e-2) 0;
+  border-bottom: 1px solid var(--filet);
 }
 
 .liste .nom {
@@ -371,51 +863,59 @@ select:focus {
 }
 
 .liste select {
-  min-height: 36px;
-  padding: 4px 8px;
+  min-height: 40px;
+  padding: 4px 10px;
 }
 
 button.retirer {
-  min-height: 36px;
-  min-width: 36px;
+  min-height: 40px;
+  min-width: 40px;
   padding: 0;
   background: transparent;
-  color: var(--discret);
+  color: var(--encre-douce);
   font-size: 1.4rem;
   line-height: 1;
+}
+
+button.retirer:hover:not(:disabled) {
+  background: var(--pois-chiche);
 }
 
 .suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--e-2);
 }
 
 button.puce {
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px dashed var(--accent);
-  border-radius: 999px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px dashed var(--basilic);
+  border-radius: var(--rayon-rond);
   background: transparent;
-  color: var(--accent);
+  color: var(--basilic);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--taille-s);
+}
+
+button.puce:hover:not(:disabled) {
+  background: var(--basilic-pale);
 }
 
 .ajout {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--fond);
+  gap: var(--e-2);
+  padding: var(--e-3);
+  border-radius: var(--rayon-bouton);
+  background: var(--pois-chiche);
 }
 
 .ajout-ligne {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--e-2);
 }
 
 .ajout-ligne select {
@@ -426,16 +926,16 @@ button.puce {
   margin: 0;
 }
 
-/* Profil dans les Réglages */
+/* ———————————————————— Réglages ———————————————————— */
 
 .reponses {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 var(--e-4);
   padding: 0;
 }
 
 .reponses li + li {
-  border-top: 1px solid var(--bordure);
+  border-top: 1px solid var(--filet);
 }
 
 button.reponse {
@@ -443,17 +943,22 @@ button.reponse {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
-  padding: 10px 0;
+  gap: var(--e-4);
+  padding: var(--e-3) 0;
   border-radius: 0;
   background: transparent;
-  color: var(--texte);
+  color: var(--encre);
   font-weight: 400;
   text-align: left;
 }
 
+button.reponse:hover:not(:disabled) {
+  background: transparent;
+  color: var(--basilic-fonce);
+}
+
 .reponse .libelle {
-  color: var(--discret);
+  color: var(--encre-douce);
   flex: none;
 }
 
@@ -465,48 +970,393 @@ button.reponse {
 .restauration {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--bordure);
+  gap: var(--e-3);
+  margin-top: var(--e-6);
+  padding-top: var(--e-5);
+  border-top: 1px solid var(--filet);
 }
 
 .restauration p {
   margin: 0;
 }
 
-.objectif .calories {
-  margin: 0 0 12px;
-  color: var(--discret);
+/* ———————————————————— Aujourd'hui ———————————————————— */
+
+.aujourdhui {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-7);
 }
 
-.objectif .calories strong {
-  font-size: 2rem;
-  color: var(--accent);
+.aujourdhui .colonne-principale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-7);
+}
+
+.bilan-jour {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.bilan-jour .total {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--e-2);
+  color: var(--encre-douce);
+}
+
+.bilan-jour .total strong {
+  font-family: var(--police-titre);
+  font-size: var(--taille-3xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--encre);
   font-variant-numeric: tabular-nums;
 }
 
-.explication {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--bordure);
+.bilan-jour .reste {
+  margin: 0;
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+}
+
+/* La frise du jour : un fil vertical, un nœud par repas. */
+.frise {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.repas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: var(--e-4);
+  padding-bottom: var(--e-6);
+}
+
+/* Le fil entre deux nœuds. */
+.repas:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 28px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--filet);
+}
+
+.repas.mange:not(:last-child)::before {
+  background: var(--basilic);
+}
+
+.repas .noeud {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--filet-fort);
+  background: var(--blanc);
+  display: grid;
+  place-items: center;
+}
+
+.repas.mange .noeud {
+  border-color: var(--basilic);
+  background: var(--basilic);
+  color: var(--blanc);
+}
+
+.repas.mange .noeud svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Le prochain repas porte le repère du jour. */
+.repas.prochain .noeud {
+  border: none;
+  background: var(--jaune-oeuf);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--jaune-oeuf) 30%, transparent);
+}
+
+.repas .corps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 0;
+}
+
+.repas .ligne-titre {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.repas h3 {
+  font-size: var(--taille-l);
+}
+
+.repas .kcal {
+  flex: none;
+  color: var(--encre-douce);
+  font-variant-numeric: tabular-nums;
+}
+
+.repas .plat {
+  margin: 0;
+}
+
+.repas .precision {
+  color: var(--encre-douce);
+}
+
+.aliments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-4);
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+}
+
+.aliments li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repas .bouton-mange,
+.repas .discret-mange {
+  align-self: flex-start;
+  margin-top: var(--e-2);
+}
+
+.repas.prochain .bouton-mange:not(.compact) {
+  align-self: stretch;
+}
+
+.objectif-jour {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  max-width: var(--largeur-texte);
+}
+
+.objectif-jour .calories-cible {
+  margin: 0;
+  color: var(--encre-douce);
+}
+
+.objectif-jour .calories-cible strong {
+  font-family: var(--police-titre);
+  font-size: var(--taille-3xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--encre);
+  font-variant-numeric: tabular-nums;
+}
+
+.macros {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+
+.macros dt,
+.macros dd {
+  margin: 0;
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.macros dt {
+  color: var(--encre-douce);
+}
+
+.macros dd {
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .explication summary {
   cursor: pointer;
-  color: var(--accent);
-  font-weight: 600;
-  padding: 10px 0;
+  color: var(--basilic);
+  font-weight: 650;
+  padding: var(--e-2) 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
 .explication ol {
-  margin: 8px 0 12px;
+  margin: var(--e-2) 0 var(--e-3);
   padding-left: 1.3em;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--e-3);
 }
 
 .explication p {
   margin: 0;
+}
+
+/* ———————————————————— Vitrine (développement) ———————————————————— */
+
+.vitrine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-7);
+  max-width: 52rem;
+}
+
+.vitrine section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+
+.vitrine section + section {
+  padding-top: var(--e-6);
+  border-top: 1px solid var(--filet);
+}
+
+.vitrine .rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--e-4);
+}
+
+.nuancier {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--e-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nuancier li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  font-size: var(--taille-s);
+}
+
+.nuancier .echantillon {
+  height: 56px;
+  border-radius: var(--rayon-champ);
+  background: var(--couleur);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+.nuancier code {
+  color: var(--encre-douce);
+}
+
+.specimen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.specimen p {
+  margin: 0;
+}
+
+/* ———————————————————— Grand écran ———————————————————— */
+
+@media (min-width: 900px) {
+  :root {
+    --marge-ecran: 48px;
+  }
+
+  .app.avec-navigation {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .app.avec-navigation > :not(.navigation) {
+    grid-column: 2;
+  }
+
+  .navigation {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    top: 0;
+    height: 100dvh;
+    flex-direction: column;
+    gap: var(--e-1);
+    padding: var(--e-6) var(--e-4);
+    border-top: none;
+    border-right: 1px solid var(--filet);
+  }
+
+  .navigation .nom-app {
+    display: block;
+    margin: 0 var(--e-3) var(--e-6);
+    font-family: var(--police-titre);
+    font-size: var(--taille-l);
+    font-weight: 700;
+  }
+
+  .navigation a {
+    flex: none;
+    justify-content: flex-start;
+    padding: 0 var(--e-3);
+  }
+
+  .entete {
+    padding-top: var(--e-7);
+    padding-bottom: var(--e-4);
+  }
+
+  .contenu {
+    max-width: 72rem;
+  }
+
+  .aujourdhui {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+    gap: var(--e-7) var(--e-8);
+  }
+
+  .aujourdhui .colonne-principale {
+    max-width: var(--largeur-texte);
+  }
+
+  .aujourdhui .objectif-jour {
+    position: sticky;
+    top: var(--e-6);
+    padding-left: var(--e-6);
+    border-left: 1px solid var(--filet);
+  }
+
+  .repas.prochain .bouton-mange:not(.compact) {
+    align-self: flex-start;
+    min-width: 14rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }

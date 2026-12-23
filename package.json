@@ -13,6 +13,8 @@
     "icones": "pwa-assets-generator"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "idb": "^8.0.4",
     "preact": "^11.3.0"
   },

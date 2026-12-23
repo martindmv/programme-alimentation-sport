@@ -43,8 +43,8 @@ export default defineConfig({
         scope: BASE,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f6f5f1',
-        theme_color: '#1f5f4a',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -54,7 +54,7 @@ export default defineConfig({
       },
       workbox: {
         // Tout le nécessaire est précaché : l'app fonctionne entièrement hors-ligne.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

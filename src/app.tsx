@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
 import { BandeauMiseAJour } from './composants/bandeau-mise-a-jour'
+import { Bouton } from './composants/bouton'
+import { Chargement, Erreur } from './composants/etats'
 import { ImportSauvegarde } from './composants/import-sauvegarde'
+import { Navigation } from './composants/navigation'
 import { Aujourdhui } from './ecrans/aujourdhui'
 import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
+import { AujourdhuiExemple, Vitrine } from './ecrans/vitrine'
+import { formaterJour } from './format'
 import { reponsesInitiales, type Profil } from './profil/profil'
 import { baseApp } from './stockage/base-app'
 import { enregistrerProfil, lireProfil } from './stockage/profil'
@@ -13,11 +19,31 @@ const ECRANS = {
   reglages: { titre: 'Réglages', chemin: '#/reglages' },
 } as const
 
-type Ecran = keyof typeof ECRANS
+/** En développement seulement : la vitrine du design et Aujourd'hui sur une journée d'exemple. */
+const ECRANS_DEV = {
+  vitrine: { titre: 'Vitrine du design', chemin: '#/vitrine' },
+  exemple: { titre: 'Aujourd’hui', chemin: '#/exemple' },
+} as const
+
+type Ecran = keyof typeof ECRANS | keyof typeof ECRANS_DEV
+
+// Rattachés à la seule condition DEV : le build de production les retire entièrement.
+const RENDUS_DEV = import.meta.env.DEV
+  ? {
+      vitrine: () => <Vitrine />,
+      exemple: (profil: Profil) => <AujourdhuiExemple profil={profil} />,
+    }
+  : undefined
+
+const LIENS = (Object.keys(ECRANS) as (keyof typeof ECRANS)[]).map((cle) => ({ cle, ...ECRANS[cle] }))
 
 // Navigation par ancre (#/…) : aucune configuration serveur, et GitHub Pages
 // sert toujours index.html.
 function ecranCourant(): Ecran {
+  if (RENDUS_DEV) {
+    if (location.hash === ECRANS_DEV.vitrine.chemin) return 'vitrine'
+    if (location.hash === ECRANS_DEV.exemple.chemin) return 'exemple'
+  }
   return location.hash === ECRANS.reglages.chemin ? 'reglages' : 'aujourdhui'
 }
 
@@ -32,61 +58,94 @@ export function App() {
     return () => removeEventListener('hashchange', suivre)
   }, [])
 
+  if (erreur) {
+    return (
+      <Coque titre="Programme" enLigne={enLigne}>
+        <Erreur
+          titre="Les données de l’appareil n’ont pas pu être lues"
+          action={<Bouton onClick={() => void recharger()}>Réessayer</Bouton>}
+        >
+          Réessayez. Si le problème continue, fermez complètement l’app puis rouvrez-la.
+        </Erreur>
+      </Coque>
+    )
+  }
+
+  if (profil === undefined) {
+    return (
+      <Coque titre="Programme" enLigne={enLigne}>
+        <Chargement />
+      </Coque>
+    )
+  }
+
   // Le Questionnaire initial ne s'affiche que tant qu'il n'y a pas de Profil sur l'appareil.
-  if (erreur || profil === null) {
+  if (profil === null) {
     const terminer = async (nouveau: Profil) => {
       await enregistrerProfil(await baseApp(), nouveau)
       location.hash = ECRANS.aujourdhui.chemin
       setProfil(nouveau)
     }
     return (
-      <div class="app">
-        <header class="entete">
-          <h1>Questionnaire initial</h1>
-          {!enLigne && <span class="pastille">Hors-ligne</span>}
-        </header>
-        <BandeauMiseAJour />
-        <main class="contenu">
-          {erreur ? (
-            <p class="message erreur" role="alert">
-              Impossible de lire les données de l’appareil. Fermez puis rouvrez l’app.
-            </p>
-          ) : (
-            <Questionnaire initial={reponsesInitiales()} accueil libelleFin="Terminer" onTermine={terminer}>
-              <div class="restauration">
-                <p class="discret">Vous avez une sauvegarde d’un autre appareil ? Restaurez-la plutôt que de répondre.</p>
-                <ImportSauvegarde libelle="Restaurer une sauvegarde" onRestaure={() => void recharger()} />
-              </div>
-            </Questionnaire>
-          )}
-        </main>
-      </div>
+      <Coque titre="Questionnaire initial" enLigne={enLigne}>
+        <Questionnaire initial={reponsesInitiales()} accueil libelleFin="Terminer" onTermine={terminer}>
+          <div class="restauration">
+            <p class="discret">Vous avez une sauvegarde d’un autre appareil ? Restaurez-la plutôt que de répondre.</p>
+            <ImportSauvegarde libelle="Restaurer une sauvegarde" onRestaure={() => void recharger()} />
+          </div>
+        </Questionnaire>
+      </Coque>
     )
   }
 
-  if (profil === undefined) return <div class="app" aria-busy="true" />
+  const { titre } = ecran in ECRANS_DEV ? ECRANS_DEV[ecran as keyof typeof ECRANS_DEV] : ECRANS[ecran as keyof typeof ECRANS]
+  const duJour = ecran === 'aujourdhui' || ecran === 'exemple'
 
   return (
-    <div class="app">
+    <Coque
+      titre={titre}
+      sousTitre={duJour ? formaterJour(new Date()) : undefined}
+      enLigne={enLigne}
+      navigation={<Navigation liens={LIENS} courant={ecran === 'exemple' ? 'aujourdhui' : ecran} />}
+    >
+      {ecran === 'reglages' ? (
+        <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
+      ) : RENDUS_DEV && ecran === 'vitrine' ? (
+        RENDUS_DEV.vitrine()
+      ) : RENDUS_DEV && ecran === 'exemple' ? (
+        RENDUS_DEV.exemple(profil)
+      ) : (
+        <Aujourdhui profil={profil} />
+      )}
+    </Coque>
+  )
+}
+
+function Coque({
+  titre,
+  sousTitre,
+  enLigne,
+  navigation,
+  children,
+}: {
+  titre: string
+  sousTitre?: string
+  enLigne: boolean
+  navigation?: ComponentChildren
+  children: ComponentChildren
+}) {
+  return (
+    <div class={navigation ? 'app avec-navigation' : 'app'}>
       <header class="entete">
-        <h1>{ECRANS[ecran].titre}</h1>
-        {!enLigne && <span class="pastille">Hors-ligne</span>}
+        <div>
+          <h1>{titre}</h1>
+          {sousTitre && <p class="sous-titre">{sousTitre}</p>}
+        </div>
+        {!enLigne && <span class="pastille-etat">Hors-ligne</span>}
       </header>
       <BandeauMiseAJour />
-      <main class="contenu">
-        {ecran === 'reglages' ? (
-          <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
-        ) : (
-          <Aujourdhui profil={profil} />
-        )}
-      </main>
-      <nav class="onglets" aria-label="Navigation principale">
-        {(Object.keys(ECRANS) as Ecran[]).map((cle) => (
-          <a key={cle} href={ECRANS[cle].chemin} aria-current={cle === ecran ? 'page' : undefined}>
-            {ECRANS[cle].titre}
-          </a>
-        ))}
-      </nav>
+      <main class="contenu">{children}</main>
+      {navigation}
     </div>
   )
 }
@@ -97,6 +156,7 @@ function useProfil() {
   const [erreur, setErreur] = useState(false)
 
   const recharger = useCallback(async () => {
+    setErreur(false)
     try {
       setProfil((await lireProfil(await baseApp())) ?? null)
     } catch (e) {
