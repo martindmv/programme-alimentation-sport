@@ -74,7 +74,12 @@ export interface Ingredient {
   achat: UniteAchat
   /** Produit de placard : la Liste de courses demande de vérifier le stock au lieu de l'acheter d'office. */
   placard?: true
-  /** Présent pour les fruits et légumes, et seulement pour eux. */
+  /**
+   * Présent pour les fruits et légumes, et seulement pour eux. Absent aussi
+   * pour ceux que l'on trouve toute l'année : pomme de terre, patate douce,
+   * champignon de Paris, et oignon, ail, échalote, qui restent de saison quoi
+   * qu'en dise le calendrier de l'ADEME.
+   */
   saison?: Saison
   /** Viande ou poisson cru : la Recette qui le contient est à cuisiner vite après les courses. */
   aCuisinerVite?: true

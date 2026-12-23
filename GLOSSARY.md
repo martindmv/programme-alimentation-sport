@@ -67,7 +67,7 @@ Le temps où il faut réellement être en cuisine pour une Recette ; la cuisson 
 _Avoid_: Temps de préparation, temps de cuisine
 
 **Produit de saison**:
-Un fruit ou légume consommé pendant ses mois de saison ; un légume surgelé compte comme de saison toute l'année. La saison est une préférence, jamais un filtre.
+Un fruit ou légume consommé pendant ses mois de saison ; un légume surgelé compte comme de saison toute l'année, tout comme l'oignon, l'ail et l'échalote, qui se conservent. La saison est une préférence, jamais un filtre.
 _Avoid_: Produit local, produit frais
 
 **Légume variable**:

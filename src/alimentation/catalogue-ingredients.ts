@@ -13,12 +13,28 @@ import type { Ingredient } from './ingredients'
  */
 const CATALOGUE = {
   // Fruits et légumes
+  //
+  // L'oignon, l'ail et l'échalote ne portent pas de saison, comme la pomme de
+  // terre : ils se conservent et s'achètent toute l'année. Le calendrier de
+  // l'ADEME leur donne des mois de saison, mais les suivre rendrait hors saison
+  // presque toutes les Recettes une partie de l'année.
   oignon: {
     nom: 'Oignon',
     ciqual: 20239,
     rayon: 'fruits-legumes',
     achat: { nom: 'filet de 1 kg', g: 1000 },
-    saison: 'oignon',
+  },
+  ail: {
+    nom: 'Ail',
+    ciqual: 11000,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'tête d’ail', g: 50 },
+  },
+  echalote: {
+    nom: 'Échalote',
+    ciqual: 20097,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'sachet de 250 g', g: 250 },
   },
   courgette: {
     nom: 'Courgette',
@@ -55,11 +71,95 @@ const CATALOGUE = {
     achat: { nom: 'botte de 3 poireaux', g: 600 },
     saison: 'poireau',
   },
+  aubergine: {
+    nom: 'Aubergine',
+    ciqual: 20053,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'aubergine', g: 300 },
+    saison: 'aubergine',
+  },
+  tomate: {
+    nom: 'Tomate',
+    ciqual: 20047,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'tomate', g: 150 },
+    saison: 'tomate',
+  },
+  'haricot-vert': {
+    nom: 'Haricots verts frais',
+    ciqual: 20061,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 500 g', g: 500 },
+    saison: 'haricotvert',
+  },
+  'chou-fleur': {
+    nom: 'Chou-fleur',
+    ciqual: 20016,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'chou-fleur', g: 600 },
+    saison: 'choufleur',
+  },
+  courge: {
+    nom: 'Courge butternut',
+    ciqual: 20138,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'courge butternut', g: 800 },
+    saison: 'courge',
+  },
+  epinard: {
+    nom: 'Épinards frais',
+    ciqual: 20059,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'sachet de 400 g', g: 400 },
+    saison: 'epinard',
+  },
+  navet: {
+    nom: 'Navet',
+    ciqual: 20064,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'botte de navets', g: 500 },
+    saison: 'navet',
+  },
+  panais: {
+    nom: 'Panais',
+    ciqual: 20181,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'panais', g: 200 },
+    saison: 'panais',
+  },
+  fenouil: {
+    nom: 'Fenouil',
+    ciqual: 20028,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'bulbe de fenouil', g: 250 },
+    saison: 'fenouil',
+  },
+  endive: {
+    nom: 'Endive',
+    ciqual: 20026,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'sachet de 1 kg', g: 1000 },
+    saison: 'endive',
+  },
+  // Cultivé en champignonnière toute l'année, absent du calendrier de l'ADEME : pas de saison.
+  champignon: {
+    nom: 'Champignons de Paris',
+    ciqual: 20056,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 250 g', g: 250 },
+  },
   'pomme-de-terre': {
     nom: 'Pomme de terre',
     ciqual: 4008,
     rayon: 'fruits-legumes',
     achat: { nom: 'filet de 2,5 kg', g: 2500 },
+  },
+  // Absente du calendrier de l'ADEME et se conserve comme la pomme de terre : pas de saison.
+  'patate-douce': {
+    nom: 'Patate douce',
+    ciqual: 4101,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'patate douce', g: 400 },
   },
   banane: {
     nom: 'Banane',
@@ -93,11 +193,102 @@ const CATALOGUE = {
     achat: { nom: 'barquette de 4 filets', g: 500 },
     aCuisinerVite: true,
   },
+  'haut-cuisse-poulet': {
+    nom: 'Haut de cuisse de poulet désossé',
+    ciqual: 36019,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 6 hauts de cuisse', g: 600 },
+    aCuisinerVite: true,
+  },
+  'escalope-dinde': {
+    nom: 'Escalope de dinde',
+    ciqual: 36304,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 4 escalopes', g: 500 },
+    aCuisinerVite: true,
+  },
+  'filet-mignon-porc': {
+    nom: 'Filet mignon de porc',
+    ciqual: 28204,
+    rayon: 'boucherie',
+    achat: { nom: 'filet mignon', g: 500 },
+    aCuisinerVite: true,
+  },
+  'echine-porc': {
+    nom: 'Échine de porc',
+    ciqual: 28302,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 600 g', g: 600 },
+    aCuisinerVite: true,
+  },
+  'saute-porc': {
+    nom: 'Sauté de porc',
+    ciqual: 28001,
+    noteCiqual: 'Le sauté de porc se taille dans l’épaule : on prend l’épaule crue.',
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 800 g', g: 800 },
+    aCuisinerVite: true,
+  },
+  'boeuf-hache': {
+    nom: 'Bœuf haché 5 %',
+    ciqual: 6250,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 500 g', g: 500 },
+    aCuisinerVite: true,
+  },
+  'boeuf-a-braiser': {
+    nom: 'Bœuf à braiser',
+    ciqual: 6231,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 1 kg', g: 1000 },
+    aCuisinerVite: true,
+  },
+  // Cuits ou salés, ils se gardent plus longtemps que la viande crue.
+  'jambon-blanc': {
+    nom: 'Jambon blanc',
+    ciqual: 28900,
+    rayon: 'boucherie',
+    achat: { nom: 'paquet de 4 tranches', g: 160 },
+  },
+  lardons: {
+    nom: 'Lardons nature',
+    ciqual: 28501,
+    rayon: 'boucherie',
+    achat: { nom: 'barquette de 200 g', g: 200 },
+  },
   saumon: {
     nom: 'Pavé de saumon',
     ciqual: 26036,
     rayon: 'poissonnerie',
     achat: { nom: 'barquette de 2 pavés', g: 250 },
+    aCuisinerVite: true,
+  },
+  truite: {
+    nom: 'Filet de truite',
+    ciqual: 27009,
+    rayon: 'poissonnerie',
+    achat: { nom: 'barquette de 2 filets', g: 250 },
+    aCuisinerVite: true,
+  },
+  maquereau: {
+    nom: 'Filet de maquereau',
+    ciqual: 26051,
+    rayon: 'poissonnerie',
+    achat: { nom: 'barquette de 4 filets', g: 400 },
+    aCuisinerVite: true,
+  },
+  cabillaud: {
+    nom: 'Dos de cabillaud',
+    ciqual: 26043,
+    rayon: 'poissonnerie',
+    achat: { nom: 'barquette de 2 dos', g: 300 },
+    aCuisinerVite: true,
+  },
+  colin: {
+    nom: 'Filet de colin',
+    ciqual: 26129,
+    rayon: 'poissonnerie',
+    achat: { nom: 'barquette de 2 filets', g: 300 },
     aCuisinerVite: true,
   },
 
@@ -115,6 +306,19 @@ const CATALOGUE = {
     rayon: 'cremerie',
     achat: { nom: 'pot de 450 g', g: 450 },
   },
+  'creme-legere': {
+    nom: 'Crème fraîche légère',
+    ciqual: 19431,
+    rayon: 'cremerie',
+    achat: { nom: 'pot de 20 cl', g: 200 },
+  },
+  beurre: {
+    nom: 'Beurre doux',
+    ciqual: 16400,
+    rayon: 'cremerie',
+    achat: { nom: 'plaquette de 250 g', g: 250 },
+    placard: true,
+  },
   emmental: {
     nom: 'Emmental',
     ciqual: 12115,
@@ -126,6 +330,24 @@ const CATALOGUE = {
     ciqual: 12118,
     rayon: 'cremerie',
     achat: { nom: 'sachet de 200 g', g: 200 },
+  },
+  parmesan: {
+    nom: 'Parmesan',
+    ciqual: 12120,
+    rayon: 'cremerie',
+    achat: { nom: 'sachet de 100 g', g: 100 },
+  },
+  mozzarella: {
+    nom: 'Mozzarella',
+    ciqual: 19590,
+    rayon: 'cremerie',
+    achat: { nom: 'boule de 125 g', g: 125 },
+  },
+  feta: {
+    nom: 'Feta',
+    ciqual: 12066,
+    rayon: 'cremerie',
+    achat: { nom: 'paquet de 200 g', g: 200 },
   },
   oeuf: {
     nom: 'Œuf',
@@ -142,11 +364,80 @@ const CATALOGUE = {
     achat: { nom: 'paquet de 1 kg', g: 1000 },
     placard: true,
   },
+  'riz-risotto': {
+    nom: 'Riz à risotto',
+    ciqual: 9100,
+    noteCiqual: 'Ciqual n’a pas de riz arborio : on prend le riz blanc cru.',
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 1 kg', g: 1000 },
+    placard: true,
+  },
   pates: {
     nom: 'Pâtes',
     ciqual: 9810,
     rayon: 'epicerie-salee',
     achat: { nom: 'paquet de 500 g', g: 500 },
+    placard: true,
+  },
+  'feuilles-lasagne': {
+    nom: 'Feuilles de lasagne',
+    ciqual: 9810,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'boîte de 500 g', g: 500 },
+    placard: true,
+  },
+  semoule: {
+    nom: 'Semoule',
+    ciqual: 9610,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 1 kg', g: 1000 },
+    placard: true,
+  },
+  boulgour: {
+    nom: 'Boulgour',
+    ciqual: 9690,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 500 g', g: 500 },
+    placard: true,
+  },
+  quinoa: {
+    nom: 'Quinoa',
+    ciqual: 9340,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 500 g', g: 500 },
+    placard: true,
+  },
+  'lentilles-vertes': {
+    nom: 'Lentilles vertes',
+    ciqual: 20585,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 500 g', g: 500 },
+    placard: true,
+  },
+  'lentilles-corail': {
+    nom: 'Lentilles corail',
+    ciqual: 20535,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 500 g', g: 500 },
+    placard: true,
+  },
+  'pois-chiches': {
+    nom: 'Pois chiches en conserve',
+    ciqual: 20532,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'boîte de 400 g', g: 265 },
+  },
+  'haricots-blancs': {
+    nom: 'Haricots blancs en conserve',
+    ciqual: 20511,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'boîte de 400 g', g: 250 },
+  },
+  farine: {
+    nom: 'Farine de blé',
+    ciqual: 9436,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'paquet de 1 kg', g: 1000 },
     placard: true,
   },
   'huile-olive': {
@@ -162,11 +453,66 @@ const CATALOGUE = {
     rayon: 'epicerie-salee',
     achat: { nom: 'boîte de 140 g', g: 104 },
   },
+  sardines: {
+    nom: 'Sardines à l’huile d’olive',
+    ciqual: 26040,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'boîte de 135 g', g: 100 },
+  },
   'pulpe-tomate': {
     nom: 'Pulpe de tomate',
     ciqual: 20169,
     rayon: 'epicerie-salee',
     achat: { nom: 'boîte de 400 g', g: 400 },
+  },
+  'lait-coco': {
+    nom: 'Lait de coco',
+    ciqual: 18041,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'brique de 20 cl', g: 200 },
+  },
+  'bouillon-volaille': {
+    nom: 'Bouillon de volaille en cube',
+    ciqual: 11174,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'boîte de 10 cubes', g: 100 },
+    placard: true,
+  },
+  'sauce-soja': {
+    nom: 'Sauce soja',
+    ciqual: 11104,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'bouteille de 25 cl', g: 275 },
+    placard: true,
+  },
+  moutarde: {
+    nom: 'Moutarde',
+    ciqual: 11013,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'pot de 200 g', g: 200 },
+    placard: true,
+  },
+  pesto: {
+    nom: 'Pesto',
+    ciqual: 11179,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'pot de 190 g', g: 190 },
+  },
+  // Épices : parfumées, jamais pimentées.
+  curry: {
+    nom: 'Curry en poudre',
+    ciqual: 11005,
+    rayon: 'epicerie-salee',
+    achat: { nom: 'pot de 40 g', g: 40 },
+    placard: true,
+  },
+  'epices-couscous': {
+    nom: 'Épices à couscous',
+    ciqual: 11042,
+    noteCiqual: 'Ciqual n’a pas de mélange à couscous : on prend le cumin, son épice principale.',
+    rayon: 'epicerie-salee',
+    achat: { nom: 'pot de 40 g', g: 40 },
+    placard: true,
   },
 
   // Épicerie sucrée
@@ -204,6 +550,20 @@ const CATALOGUE = {
     achat: { nom: 'pot de 370 g', g: 370 },
     placard: true,
   },
+  miel: {
+    nom: 'Miel',
+    ciqual: 31008,
+    rayon: 'epicerie-sucree',
+    achat: { nom: 'pot de 500 g', g: 500 },
+    placard: true,
+  },
+  sucre: {
+    nom: 'Sucre en poudre',
+    ciqual: 31016,
+    rayon: 'epicerie-sucree',
+    achat: { nom: 'paquet de 1 kg', g: 1000 },
+    placard: true,
+  },
   'abricot-sec': {
     nom: 'Abricot sec',
     ciqual: 13001,
@@ -211,13 +571,52 @@ const CATALOGUE = {
     achat: { nom: 'sachet de 250 g', g: 250 },
   },
 
-  // Surgelés
+  // Surgelés : de saison toute l'année, et le poisson surgelé se garde pour la fin de semaine.
   'haricots-verts-surgeles': {
     nom: 'Haricots verts surgelés',
     ciqual: 20070,
     rayon: 'surgeles',
     achat: { nom: 'sachet de 1 kg', g: 1000 },
     saison: 'surgele',
+  },
+  'epinards-surgeles': {
+    nom: 'Épinards surgelés',
+    ciqual: 20083,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 750 g', g: 750 },
+    saison: 'surgele',
+  },
+  'brocoli-surgele': {
+    nom: 'Brocoli surgelé',
+    ciqual: 20204,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 1 kg', g: 1000 },
+    saison: 'surgele',
+  },
+  'petits-pois-surgeles': {
+    nom: 'Petits pois surgelés',
+    ciqual: 20084,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 1 kg', g: 1000 },
+    saison: 'surgele',
+  },
+  'lieu-noir-surgele': {
+    nom: 'Filets de lieu noir surgelés',
+    ciqual: 26047,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 1 kg', g: 1000 },
+  },
+  'merlu-surgele': {
+    nom: 'Filets de merlu surgelés',
+    ciqual: 26048,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 1 kg', g: 1000 },
+  },
+  'crevettes-surgelees': {
+    nom: 'Crevettes décortiquées surgelées',
+    ciqual: 10038,
+    rayon: 'surgeles',
+    achat: { nom: 'sachet de 500 g', g: 500 },
   },
 } satisfies Record<string, Ingredient>
 
