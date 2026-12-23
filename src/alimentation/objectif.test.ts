@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { profilExemple } from '../test/profil-exemple'
-import { calculerObjectifNutritionnel, facteurActivite, metabolismeDeBase, type DonneesObjectif } from './objectif'
+import {
+  KCAL_PAR_G,
+  calculerObjectifNutritionnel,
+  facteurActivite,
+  metabolismeDeBase,
+  type DonneesObjectif,
+} from './objectif'
 
 /** Homme de 180 cm, 71,5 kg, 29 ans ; 3 Séances, foot toutes les 1 à 2 semaines et tennis 1 fois par semaine. */
 const homme = profilExemple()
@@ -134,5 +140,27 @@ describe('Recalcul quand le Profil change', () => {
   it('ignore les champs du Profil sans effet sur le calcul', () => {
     const autre = { ...homme, exclusions: [], jourDesCourses: 'mercredi' as const, congelateur: false }
     expect(calculerObjectifNutritionnel(autre)).toEqual(calculerObjectifNutritionnel(homme))
+  })
+})
+
+describe('Cohérence des macronutriments avec les calories', () => {
+  it('protéines × 4 + lipides × 9 + glucides × 4 tombe à 2 kcal près de l’objectif', () => {
+    // Seul l'arrondi des glucides au gramme (4 kcal) crée un écart, de −2 à +2 kcal.
+    for (const sexe of ['homme', 'femme'] as const)
+      for (let tailleCm = 140; tailleCm <= 220; tailleCm += 5)
+        for (let poidsKg = 40; poidsKg <= 160; poidsKg += 3.7)
+          for (let age = 16; age <= 80; age += 8)
+            for (const seancesParSemaine of [2, 3, 4, 5] as const) {
+              const profil: DonneesObjectif = { sexe, tailleCm, poidsKg, age, seancesParSemaine, sportsAnnexes: [] }
+              const { calories, proteinesG, lipidesMinG, glucidesG } = calculerObjectifNutritionnel(profil)
+              const somme =
+                proteinesG * KCAL_PAR_G.proteines + lipidesMinG * KCAL_PAR_G.lipides + glucidesG * KCAL_PAR_G.glucides
+              expect(Math.abs(somme - calories), JSON.stringify(profil)).toBeLessThanOrEqual(2)
+            }
+  })
+
+  it('vaut 2 801 kcal pour 2 800 sur le profil de référence', () => {
+    const { proteinesG, lipidesMinG, glucidesG } = calculerObjectifNutritionnel(homme)
+    expect(proteinesG * 4 + lipidesMinG * 9 + glucidesG * 4).toBe(2801)
   })
 })
