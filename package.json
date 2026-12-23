@@ -10,6 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "verifier": "node scripts/verifier-base.mjs",
+    "extraire-ciqual": "node scripts/extraire-ciqual.mjs",
+    "extraire-saisons": "node scripts/extraire-saisons.mjs",
     "icones": "pwa-assets-generator"
   },
   "dependencies": {
