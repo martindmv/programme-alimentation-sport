@@ -64,5 +64,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Certains tests proposent des dizaines de Menus : sur une machine de CI lente, ils dépassent les 5 s par défaut.
+    testTimeout: 30_000,
   },
 })
