@@ -21,6 +21,7 @@ import {
 } from '../alimentation/menu'
 import { valeursParPortion } from '../alimentation/recettes'
 import { Bouton } from '../composants/bouton'
+import { ChoixSemaine } from '../composants/choix-semaine'
 import { Chargement, Erreur, EtatVide } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
 import { jourDeLaSemaine, moisDuJour, versDate, versJour, type JourIso } from '../dates'
@@ -28,6 +29,7 @@ import { formaterDate, formaterJour, formaterJourCourt, formaterNombre } from '.
 import { majuscule, type Profil } from '../profil/profil'
 import { baseApp } from '../stockage/base-app'
 import { declarerRepasHorsPlan, enregistrerMenu, lireMenus, lireRepasHorsPlan } from '../stockage/menus'
+import { useRepriseUnAutreJour } from './reprise'
 
 interface Donnees {
   aujourdhui: JourIso
@@ -109,15 +111,7 @@ export function Menu({ profil }: { profil: Profil }) {
     void charger()
   }, [charger])
 
-  // L'app installée reprend depuis l'arrière-plan sans se recharger : un autre jour, la semaine a pu changer.
-  const jourAffiche = donnees?.aujourdhui
-  useEffect(() => {
-    const reprendre = () => {
-      if (document.visibilityState === 'visible' && jourAffiche && versJour(new Date()) !== jourAffiche) void charger()
-    }
-    document.addEventListener('visibilitychange', reprendre)
-    return () => document.removeEventListener('visibilitychange', reprendre)
-  }, [jourAffiche, charger])
+  useRepriseUnAutreJour(donnees?.aujourdhui, charger)
 
   if (erreurLecture) {
     return (
@@ -152,9 +146,17 @@ export function Menu({ profil }: { profil: Profil }) {
     afficher({ ...donnees, repasHorsPlan: horsPlan ? [...autres, repas] : autres })
   }
 
+  const { aujourdhui, menus } = donnees
+  const enCours = menuEnCours(aujourdhui, menus)?.dateCourses
   return (
     <div class="menu-semaine">
-      <ChoixSemaine profil={profil} donnees={donnees} onChoisir={(date) => afficher({ ...donnees, date })} />
+      <ChoixSemaine
+        dates={[...(enCours ? [enCours] : []), ...datesDeCourses(aujourdhui, profil.jourDesCourses, menus)]}
+        date={donnees.date}
+        aujourdhui={aujourdhui}
+        enCours={enCours}
+        onChoisir={(date) => afficher({ ...donnees, date })}
+      />
       {menu.valideLe !== undefined ? (
         <MenuValide menu={menu} valideLe={menu.valideLe} />
       ) : (
@@ -179,34 +181,6 @@ export function Menu({ profil }: { profil: Profil }) {
   )
 }
 
-function ChoixSemaine({
-  profil,
-  donnees: { aujourdhui, menus, date },
-  onChoisir,
-}: {
-  profil: Profil
-  donnees: Donnees
-  onChoisir: (date: JourIso) => void
-}) {
-  const enCours = menuEnCours(aujourdhui, menus)
-  const dates = [...(enCours ? [enCours.dateCourses] : []), ...datesDeCourses(aujourdhui, profil.jourDesCourses, menus)]
-  if (dates.length < 2) return null
-  return (
-    <fieldset class="choix choix-semaine">
-      <legend>Jour des courses</legend>
-      {dates.map((d) => (
-        <label key={d}>
-          <input type="radio" name="semaine" checked={d === date} onChange={() => onChoisir(d)} />
-          <span>
-            {d === aujourdhui ? 'Aujourd’hui' : majuscule(formaterJour(versDate(d)))}
-            {d === enCours?.dateCourses && ' (semaine en cours)'}
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
 function MenuValide({ menu, valideLe }: { menu: MenuSemaine; valideLe: string }) {
   return (
     <section aria-labelledby="titre-menu">
@@ -214,6 +188,9 @@ function MenuValide({ menu, valideLe }: { menu: MenuSemaine; valideLe: string })
       <p class="message succes" role="status">
         Menu validé le {formaterDate(valideLe)}.
       </p>
+      <a class="bouton" href="#/courses">
+        Voir la Liste de courses
+      </a>
       <ol class="batchs">
         {menu.batchs.map((batch, i) => (
           <Batch key={i} batch={batch} menu={menu} />
@@ -308,7 +285,7 @@ function Proposition({
         )}
         {menu.batchs.length > 0 && (
           <div class="validation">
-            <p class="discret">Une fois validé, le Menu est figé : il servira à faire la Liste de courses.</p>
+            <p class="discret">Une fois validé, le Menu est figé et donne la Liste de courses.</p>
             <Bouton enCours={enCours} onClick={() => void agir(onValider)}>
               Valider le Menu
             </Bouton>

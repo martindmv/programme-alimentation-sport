@@ -229,6 +229,18 @@ button:hover:not(:disabled) {
   background: var(--basilic-fonce);
 }
 
+/* Un lien qui mène à l'étape suivante, à la forme d'un bouton. */
+a.bouton {
+  display: inline-flex;
+  align-items: center;
+  color: var(--blanc);
+  text-decoration: none;
+}
+
+a.bouton:hover {
+  background: var(--basilic-fonce);
+}
+
 button.secondaire {
   background: var(--basilic-pale);
   color: var(--basilic-fonce);
@@ -1295,6 +1307,10 @@ button.reponse:hover:not(:disabled) {
   margin: 0;
 }
 
+.menu-semaine .message.succes + .bouton {
+  margin-top: var(--e-4);
+}
+
 .hors-plan ul {
   list-style: none;
   margin: var(--e-3) 0 0;
@@ -1325,6 +1341,96 @@ button.bascule[aria-pressed='true'] {
   border-color: var(--basilic);
   background: var(--basilic);
   color: var(--blanc);
+}
+
+/* ———————————————————— Liste de courses ———————————————————— */
+
+.courses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-6);
+  max-width: var(--largeur-texte);
+}
+
+.courses p {
+  margin: var(--e-1) 0 0;
+}
+
+.avancement p {
+  color: var(--encre-douce);
+  font-variant-numeric: tabular-nums;
+}
+
+.articles {
+  list-style: none;
+  margin: var(--e-3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--filet);
+}
+
+.articles li {
+  border-bottom: 1px solid var(--filet);
+}
+
+/* Toute la ligne se touche, d'une main derrière le chariot. */
+.article {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-4);
+  min-height: 56px;
+  padding: var(--e-3) 0;
+  cursor: pointer;
+}
+
+.article input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--basilic);
+}
+
+.article .details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--taille-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.article .nom {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-2);
+  font-size: var(--taille-m);
+  font-weight: 650;
+}
+
+.article .precision {
+  color: var(--encre-douce);
+}
+
+.article .besoin {
+  white-space: nowrap;
+}
+
+.article:has(input:checked) .details,
+.article:has(input:checked) .alerte {
+  color: var(--encre-douce);
+}
+
+.article:has(input:checked) .nom {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+/* Reste visible au-dessus de la navigation, où que l'on soit dans la liste. */
+.courses .echec-coche {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--rayon-bouton);
+  background: var(--tomate-pale);
 }
 
 a {

@@ -6,6 +6,7 @@ import { Chargement, Erreur } from './composants/etats'
 import { ImportSauvegarde } from './composants/import-sauvegarde'
 import { Navigation } from './composants/navigation'
 import { Aujourdhui } from './ecrans/aujourdhui'
+import { Courses } from './ecrans/courses'
 import { Menu } from './ecrans/menu'
 import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
@@ -18,6 +19,7 @@ import { enregistrerProfil, lireProfil } from './stockage/profil'
 const ECRANS = {
   aujourdhui: { titre: 'Aujourd’hui', chemin: '#/' },
   menu: { titre: 'Menu', chemin: '#/menu' },
+  courses: { titre: 'Courses', chemin: '#/courses' },
   reglages: { titre: 'Réglages', chemin: '#/reglages' },
 } as const
 
@@ -114,6 +116,8 @@ export function App() {
         <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
       ) : ecran === 'menu' ? (
         <Menu profil={profil} />
+      ) : ecran === 'courses' ? (
+        <Courses profil={profil} />
       ) : RENDUS_DEV && ecran === 'vitrine' ? (
         RENDUS_DEV.vitrine()
       ) : RENDUS_DEV && ecran === 'exemple' ? (

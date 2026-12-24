@@ -31,6 +31,12 @@ const COULEURS_ALIMENTS: Readonly<Record<string, string>> = {
   skyr: '#c6dcee',
   fromage: '#f0c566',
   emmental: '#f0c566',
+  parmesan: '#ecd28a',
+  mozzarella: '#e6e4d6',
+  feta: '#e6e4d6',
+  yaourt: '#d5e2ea',
+  creme: '#eadfc4',
+  beurre: '#f3dc83',
   oeuf: '#f2c230',
   oeufs: '#f2c230',
   // Protéines
@@ -97,10 +103,17 @@ const COULEURS_ALIMENTS: Readonly<Record<string, string>> = {
   fenouil: '#cfe0b0',
   endive: '#eee7a8',
   champignons: '#cdb79c',
+  oignon: '#d9a066',
+  echalote: '#b98a9a',
+  ail: '#ddd3e0',
+  'olives noires': '#4a4048',
   // Sucré et gras
   'beurre de cacahuete': '#c98f55',
   'pate a tartiner': '#7a4e35',
   confiture: '#c8485a',
+  miel: '#e0a030',
+  moutarde: '#d8b13a',
+  pesto: '#7d9a4a',
 }
 
 function normaliser(nom: string): string {

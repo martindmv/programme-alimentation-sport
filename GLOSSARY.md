@@ -90,6 +90,10 @@ _Avoid_: Congélo, stock, restes
 L'ensemble des Batchs proposés le jour des courses pour couvrir la semaine, modifiable puis validé ; la validation produit la Liste de courses.
 _Avoid_: Planning repas, meal plan
 
+**Liste de courses**:
+Ce qu'il faut acheter pour un Menu de la semaine validé : les ingrédients de ses Batchs et des Formules de la semaine, en unités d'achat, par rayon. On y coche les articles au fil des courses.
+_Avoid_: Panier, shopping list, liste d'achats
+
 **Produit de placard**:
 Un ingrédient de longue conservation (huile, épices, riz…) qu'on a généralement déjà ; la Liste de courses demande de vérifier le stock au lieu de l'acheter d'office.
 _Avoid_: Basique, fond de placard
