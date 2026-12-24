@@ -32,7 +32,7 @@ export const ECART_REPETITION_JOURS = 14
 export const BATCH_PREFERE = 4
 
 /** Nombre de jours après les courses où un produit frais se cuisine encore sans passer par le congélateur. */
-const FRAIS_MAX_JOURS = { viande: 2, poisson: 1 } as const
+export const FRAIS_MAX_JOURS = { viande: 2, poisson: 1 } as const
 
 /** À partir de tant de jours après les courses, un légume surgelé est préférable à un frais. */
 const FIN_DE_SEMAINE_JOURS = 3
@@ -152,6 +152,11 @@ export function datesDeCourses(aujourdhui: JourIso, jourDesCourses: Jour, menus:
 /** Le Menu validé de la semaine où l'on est ; il s'arrête le jour des courses suivant, à refaire ce jour-là. */
 export function menuEnCours(aujourdhui: JourIso, menus: readonly MenuSemaine[]): MenuSemaine | undefined {
   return menus.find((m) => m.valideLe !== undefined && m.dateCourses <= aujourdhui && aujourdhui < m.jusquau)
+}
+
+/** Les Menus validés dont la Liste de courses sert encore : la semaine en cours et celles à venir. */
+export function menusPourLesCourses(aujourdhui: JourIso, menus: readonly MenuSemaine[]): MenuSemaine[] {
+  return menus.filter((m) => m.valideLe !== undefined && aujourdhui < m.jusquau)
 }
 
 /** Le contexte d'un Menu : ce qui reste à couvrir une fois retirés les Repas hors plan et les Menus déjà validés. */

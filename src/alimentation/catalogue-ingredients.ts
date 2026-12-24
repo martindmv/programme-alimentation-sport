@@ -96,7 +96,7 @@ const CATALOGUE = {
     nom: 'Chou-fleur',
     ciqual: 20016,
     rayon: 'fruits-legumes',
-    achat: { nom: 'chou-fleur', g: 600 },
+    achat: { nom: 'chou-fleur', pluriel: 'choux-fleurs', g: 600 },
     saison: 'choufleur',
   },
   courge: {
@@ -159,7 +159,7 @@ const CATALOGUE = {
     nom: 'Patate douce',
     ciqual: 4101,
     rayon: 'fruits-legumes',
-    achat: { nom: 'patate douce', g: 400 },
+    achat: { nom: 'patate douce', pluriel: 'patates douces', g: 400 },
   },
   banane: {
     nom: 'Banane',
@@ -282,7 +282,7 @@ const CATALOGUE = {
     nom: 'Filet mignon de porc',
     ciqual: 28204,
     rayon: 'boucherie',
-    achat: { nom: 'filet mignon', g: 500 },
+    achat: { nom: 'filet mignon', pluriel: 'filets mignons', g: 500 },
     aCuisinerVite: true,
   },
   'echine-porc': {
@@ -369,6 +369,7 @@ const CATALOGUE = {
     ciqual: 19041,
     rayon: 'cremerie',
     achat: { nom: 'bouteille de 1 L', g: 1030 },
+    mesure: { nom: 'L', pluriel: 'L', g: 1030 },
   },
   skyr: {
     nom: 'Skyr',
@@ -394,7 +395,7 @@ const CATALOGUE = {
     nom: 'Emmental',
     ciqual: 12115,
     rayon: 'cremerie',
-    achat: { nom: 'morceau de 250 g', g: 250 },
+    achat: { nom: 'morceau de 250 g', pluriel: 'morceaux de 250 g', g: 250 },
   },
   'emmental-rape': {
     nom: 'Emmental râpé',
@@ -431,6 +432,7 @@ const CATALOGUE = {
     ciqual: 22000,
     rayon: 'cremerie',
     achat: { nom: 'boîte de 6 œufs', g: 300 },
+    mesure: { nom: 'œuf', pluriel: 'œufs', g: 50 },
   },
 
   // Épicerie salée
@@ -553,6 +555,7 @@ const CATALOGUE = {
     ciqual: 11174,
     rayon: 'epicerie-salee',
     achat: { nom: 'boîte de 10 cubes', g: 100 },
+    mesure: { nom: 'cube', pluriel: 'cubes', g: 10 },
     placard: true,
   },
   'sauce-soja': {
@@ -585,7 +588,7 @@ const CATALOGUE = {
     nom: 'Olives noires',
     ciqual: 13032,
     rayon: 'epicerie-salee',
-    achat: { nom: 'bocal de 160 g', g: 160 },
+    achat: { nom: 'bocal de 160 g', pluriel: 'bocaux de 160 g', g: 160 },
   },
   'nuoc-mam': {
     nom: 'Nuoc-mâm',
@@ -621,6 +624,7 @@ const CATALOGUE = {
     noteCiqual: 'Ciqual n’a pas de bouquet garni : on prend le thym séché, qui en fait l’essentiel.',
     rayon: 'epicerie-salee',
     achat: { nom: 'sachet de 10 bouquets', g: 30 },
+    mesure: { nom: 'bouquet', pluriel: 'bouquets', g: 3 },
     placard: true,
   },
   paprika: {

@@ -43,7 +43,7 @@ export type ProduitAdeme = keyof typeof CALENDRIER_ADEME
  */
 export type Saison = ProduitAdeme | 'surgele'
 
-/** Les rayons, dans l'ordre où la Liste de courses les présentera. */
+/** Les rayons, dans l'ordre où la Liste de courses les présente. */
 export const RAYONS = {
   'fruits-legumes': 'Fruits et légumes',
   boulangerie: 'Boulangerie',
@@ -59,6 +59,8 @@ export type Rayon = keyof typeof RAYONS
 /** Ce que l'on met dans le chariot : « paquet de 500 g », « barquette de 4 filets ». */
 export interface UniteAchat {
   nom: string
+  /** Le pluriel, quand il ne suffit pas d'ajouter un « s » au premier mot. */
+  pluriel?: string
   /** Le poids utilisable d'une unité, en grammes (égoutté pour une conserve, sans coquille pour un œuf). */
   g: number
 }
@@ -72,6 +74,8 @@ export interface Ingredient {
   noteCiqual?: string
   rayon: Rayon
   achat: UniteAchat
+  /** Comment dire une quantité de cet ingrédient quand les grammes ne parlent pas : en œufs, en litres, en cubes. */
+  mesure?: { nom: string; pluriel: string; g: number }
   /** Produit de placard : la Liste de courses demande de vérifier le stock au lieu de l'acheter d'office. */
   placard?: true
   /**
