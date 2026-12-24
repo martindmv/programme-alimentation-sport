@@ -23,7 +23,7 @@ import type { Profil } from '../profil/profil'
 
 interface PropsAujourdhui {
   profil: Profil
-  /** Les repas du jour ; absents tant que le Menu de la semaine n'existe pas. */
+  /** Les repas du jour ; absents tant que rien ne les relie au Menu de la semaine. */
   journee?: Journee
   onMange?: (idRepas: string, mange: boolean) => void
 }
@@ -43,9 +43,9 @@ export function Aujourdhui({ profil, journee, onMange = () => {} }: PropsAujourd
             <Frise journee={journee} onMange={onMange} />
           </>
         ) : (
-          <EtatVide titre="Pas encore de repas pour aujourd’hui">
-            Vos repas de la journée s’afficheront ici dès que le Menu de la semaine sera prêt : petit-déjeuner, Batchs
-            du déjeuner et du dîner, goûter et collations.
+          <EtatVide titre="Vos repas du jour arriveront ici" action={<a href="#/menu">Voir le Menu de la semaine</a>}>
+            Cet écran ne les affiche pas encore. En attendant, le Menu de la semaine dit quels Batchs cuisiner, quand, et
+            quels déjeuners et dîners ils couvrent.
           </EtatVide>
         )}
       </div>

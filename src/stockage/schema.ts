@@ -11,6 +11,8 @@ import type { Migration } from './base'
  */
 export const MAGASIN_REGLAGES = 'reglages'
 export const MAGASIN_PROFIL = 'profil'
+export const MAGASIN_MENUS = 'menus'
+export const MAGASIN_REPAS_HORS_PLAN = 'repasHorsPlan'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -24,6 +26,11 @@ export const MIGRATIONS: readonly Migration[] = [
   // v3 : l'étiquette d'Exclusion « épicé » devient « pimenté » : elle a toujours visé le piquant, pas les épices.
   (_db, tx) => {
     void renommerEtiquetteExclusion(tx.objectStore(MAGASIN_PROFIL), 'épicé', 'pimenté')
+  },
+  // v4 : les Menus de la semaine, par jour des courses, et les Repas hors plan déclarés, par jour et moment.
+  (db) => {
+    db.createObjectStore(MAGASIN_MENUS, { keyPath: 'dateCourses' })
+    db.createObjectStore(MAGASIN_REPAS_HORS_PLAN, { keyPath: ['date', 'moment'] })
   },
 ]
 
