@@ -6,6 +6,7 @@ import { Chargement, Erreur } from './composants/etats'
 import { ImportSauvegarde } from './composants/import-sauvegarde'
 import { Navigation } from './composants/navigation'
 import { Aujourdhui } from './ecrans/aujourdhui'
+import { Menu } from './ecrans/menu'
 import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
 import { AujourdhuiExemple, Vitrine } from './ecrans/vitrine'
@@ -16,6 +17,7 @@ import { enregistrerProfil, lireProfil } from './stockage/profil'
 
 const ECRANS = {
   aujourdhui: { titre: 'Aujourd’hui', chemin: '#/' },
+  menu: { titre: 'Menu', chemin: '#/menu' },
   reglages: { titre: 'Réglages', chemin: '#/reglages' },
 } as const
 
@@ -44,7 +46,7 @@ function ecranCourant(): Ecran {
     if (location.hash === ECRANS_DEV.vitrine.chemin) return 'vitrine'
     if (location.hash === ECRANS_DEV.exemple.chemin) return 'exemple'
   }
-  return location.hash === ECRANS.reglages.chemin ? 'reglages' : 'aujourdhui'
+  return LIENS.find((l) => l.chemin === location.hash)?.cle ?? 'aujourdhui'
 }
 
 export function App() {
@@ -110,6 +112,8 @@ export function App() {
     >
       {ecran === 'reglages' ? (
         <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
+      ) : ecran === 'menu' ? (
+        <Menu profil={profil} />
       ) : RENDUS_DEV && ecran === 'vitrine' ? (
         RENDUS_DEV.vitrine()
       ) : RENDUS_DEV && ecran === 'exemple' ? (

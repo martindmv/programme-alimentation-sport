@@ -1216,6 +1216,123 @@ button.reponse:hover:not(:disabled) {
   margin: 0;
 }
 
+/* ———————————————————— Menu de la semaine ———————————————————— */
+
+.menu-semaine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-6);
+  max-width: var(--largeur-texte);
+}
+
+.choix-semaine {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choix-semaine legend {
+  margin-bottom: var(--e-2);
+  padding: 0;
+  font-weight: 650;
+}
+
+.batchs {
+  list-style: none;
+  margin: var(--e-4) 0 0;
+  padding: 0;
+}
+
+.batch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  padding: var(--e-5) 0;
+  border-top: 1px solid var(--filet);
+}
+
+.batch h3 {
+  font-size: var(--taille-l);
+}
+
+.batch p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.batch .autre-batch {
+  align-self: flex-start;
+  margin-top: var(--e-2);
+}
+
+.choix-legume {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  margin-top: var(--e-2);
+}
+
+.choix-legume span {
+  flex: none;
+  font-weight: 650;
+}
+
+.choix-legume select {
+  flex: 1;
+  min-width: 0;
+  max-width: 20rem;
+}
+
+.validation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding-top: var(--e-5);
+  border-top: 1px solid var(--filet);
+}
+
+.validation p {
+  margin: 0;
+}
+
+.hors-plan ul {
+  list-style: none;
+  margin: var(--e-3) 0 0;
+  padding: 0;
+}
+
+.hors-plan li {
+  display: grid;
+  grid-template-columns: 1fr 5rem 5rem;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-1) 0;
+}
+
+button.bascule {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--filet-fort);
+  background: transparent;
+  color: var(--encre);
+}
+
+button.bascule:hover:not(:disabled) {
+  background: var(--basilic-pale);
+}
+
+button.bascule[aria-pressed='true'] {
+  border-color: var(--basilic);
+  background: var(--basilic);
+  color: var(--blanc);
+}
+
+a {
+  color: var(--basilic);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
 /* ———————————————————— Vitrine (développement) ———————————————————— */
 
 .vitrine {

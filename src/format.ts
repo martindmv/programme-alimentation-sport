@@ -1,5 +1,6 @@
 const dateLongue = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' })
 const jourDuMois = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric' })
 const dateEtHeure = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
 
 /** « 14 décembre 2026 » */
@@ -10,6 +11,11 @@ export function formaterDate(iso: string): string {
 /** « mercredi 23 décembre » */
 export function formaterJour(date: Date): string {
   return jourDuMois.format(date)
+}
+
+/** « mercredi 23 » */
+export function formaterJourCourt(date: Date): string {
+  return jourCourt.format(date)
 }
 
 /** « 14 décembre 2026 à 10:30 » */
