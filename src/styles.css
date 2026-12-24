@@ -982,6 +982,11 @@ button.reponse:hover:not(:disabled) {
 
 /* ———————————————————— Aujourd'hui ———————————————————— */
 
+/* Réglage de la journée d'exemple (#/exemple, développement seulement). */
+.exemple-sport {
+  margin-bottom: var(--e-6);
+}
+
 .aujourdhui {
   display: flex;
   flex-direction: column;

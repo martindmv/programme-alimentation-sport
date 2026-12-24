@@ -39,7 +39,7 @@ export function Aujourdhui({ profil, journee, onMange = () => {} }: PropsAujourd
       <div class="colonne-principale">
         {journee ? (
           <>
-            <BilanJour journee={journee} objectifKcal={objectif.calories} />
+            <BilanJour journee={journee} objectifKcal={journee.cibleKcal ?? objectif.calories} />
             <Frise journee={journee} onMange={onMange} />
           </>
         ) : (

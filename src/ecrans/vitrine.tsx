@@ -1,10 +1,16 @@
 /**
  * Vitrine du design, en développement seulement (#/vitrine et #/exemple) :
  * les composants de base dans tous leurs états, et l'écran Aujourd'hui sur
- * une journée d'exemple, en attendant que le Menu produise les vraies journées.
+ * une journée d'exemple, en attendant que le Menu produise les vraies journées :
+ * un Batch de la base et les Formules du Profil ajustées par formules-du-jour.ts.
  */
-import { useState } from 'preact/hooks'
-import type { Journee } from '../alimentation/journee'
+import { useMemo, useState } from 'preact/hooks'
+import { RECETTES } from '../alimentation/base-recettes'
+import { planifierFormules } from '../alimentation/formules-du-jour'
+import { additionnerValeurs, type Mois } from '../alimentation/ingredients'
+import { alimentsDePortion, composerJournee, type Journee } from '../alimentation/journee'
+import { calculerObjectifNutritionnel } from '../alimentation/objectif'
+import { optionsDeSaison, valeursParPortion } from '../alimentation/recettes'
 import { BarreCalories } from '../composants/barre-calories'
 import { Bouton, BoutonMange } from '../composants/bouton'
 import { Champ } from '../composants/champ'
@@ -13,76 +19,63 @@ import { Pastille } from '../composants/pastille'
 import type { Profil } from '../profil/profil'
 import { Aujourdhui } from './aujourdhui'
 
-const JOURNEE_EXEMPLE: Journee = {
-  repas: [
-    {
-      id: 'petit-dej',
-      moment: 'petit-dej',
-      plat: 'Flocons d’avoine, lait, banane et beurre de cacahuète',
-      mange: true,
-      aliments: [
-        { nom: 'Flocons d’avoine', quantite: '100 g', kcal: 375 },
-        { nom: 'Lait demi-écrémé', quantite: '300 ml', kcal: 140 },
-        { nom: 'Banane', quantite: '1 entière', kcal: 105 },
-        { nom: 'Beurre de cacahuète', quantite: '30 g', kcal: 180 },
-      ],
-    },
-    {
-      id: 'dejeuner',
-      moment: 'dejeuner',
-      plat: 'Poulet, riz et poireaux',
-      precision: 'portion 2 sur 4',
-      mange: true,
-      aliments: [
-        { nom: 'Poulet', quantite: '180 g', kcal: 200 },
-        { nom: 'Riz', quantite: '120 g', kcal: 425 },
-        { nom: 'Poireaux', quantite: '150 g', kcal: 40 },
-        { nom: 'Huile d’olive', quantite: '10 g', kcal: 90 },
-      ],
-    },
-    {
-      id: 'gouter',
-      moment: 'gouter',
-      plat: 'Skyr et fruit',
-      mange: false,
-      aliments: [
-        { nom: 'Skyr', quantite: '300 g', kcal: 180 },
-        { nom: 'Pomme', quantite: '1 entière', kcal: 80 },
-      ],
-    },
-    {
-      id: 'diner',
-      moment: 'diner',
-      plat: 'Poulet, riz et poireaux',
-      precision: 'portion 3 sur 4',
-      mange: false,
-      aliments: [
-        { nom: 'Poulet', quantite: '180 g', kcal: 200 },
-        { nom: 'Riz', quantite: '120 g', kcal: 425 },
-        { nom: 'Poireaux', quantite: '150 g', kcal: 40 },
-        { nom: 'Huile d’olive', quantite: '10 g', kcal: 90 },
-      ],
-    },
-    {
-      id: 'collation',
-      moment: 'collation',
-      plat: 'Verre de lait et banane',
-      precision: 'jour de tennis',
-      mange: false,
-      aliments: [
-        { nom: 'Lait demi-écrémé', quantite: '250 ml', kcal: 115 },
-        { nom: 'Banane', quantite: '1 entière', kcal: 105 },
-      ],
-    },
-  ],
+/**
+ * La journée d'exemple : deux portions d'un Batch de 4, avec le premier Légume
+ * variable de saison, et les Formules du Profil ajustées pour aujourd'hui.
+ * La Recette est cherchée ici, pas au chargement du module : le build de
+ * production peut ainsi retirer la base de Recettes avec cet écran.
+ */
+function journeeExemple(profil: Profil, date: Date, sportAnnexe?: string): Journee {
+  const batch = RECETTES.find((r) => r.id === 'poulet-riz-legume')!
+  const mois = (date.getMonth() + 1) as Mois
+  const legumes = batch.legumesVariables.map((e) => optionsDeSaison(e, mois)[0] ?? e.options[0]!)
+  const portion = valeursParPortion(batch, legumes)
+  const formules = planifierFormules({
+    objectif: calculerObjectifNutritionnel(profil),
+    repasPrincipaux: additionnerValeurs(portion, portion),
+    formulesPreferees: profil.formulesPreferees,
+    date,
+    sportAnnexe,
+  })
+  const aliments = alimentsDePortion(batch, legumes)
+  return composerJournee({
+    dejeuner: { plat: batch.nom, precision: 'portion 2 sur 4', aliments },
+    diner: { plat: batch.nom, precision: 'portion 3 sur 4', aliments },
+    formules,
+  })
 }
 
 /** L'écran Aujourd'hui sur la journée d'exemple ; « Mangé » ne garde son état qu'en mémoire. */
 export function AujourdhuiExemple({ profil }: { profil: Profil }) {
-  const [journee, setJournee] = useState(JOURNEE_EXEMPLE)
+  const sport = profil.sportsAnnexes[0]?.nom ?? 'tennis'
+  const [jourDeSport, setJourDeSport] = useState(false)
+  const [manges, setManges] = useState<ReadonlySet<string>>(new Set())
+  const journee = useMemo(
+    () => journeeExemple(profil, new Date(), jourDeSport ? sport : undefined),
+    [profil, sport, jourDeSport],
+  )
   const cocher = (id: string, mange: boolean) =>
-    setJournee((j) => ({ repas: j.repas.map((r) => (r.id === id ? { ...r, mange } : r)) }))
-  return <Aujourdhui profil={profil} journee={journee} onMange={cocher} />
+    setManges((avant) => {
+      const apres = new Set(avant)
+      if (mange) apres.add(id)
+      else apres.delete(id)
+      return apres
+    })
+  return (
+    <>
+      <div class="choix exemple-sport">
+        <label>
+          <input type="checkbox" checked={jourDeSport} onChange={(e) => setJourDeSport(e.currentTarget.checked)} />
+          <span>Jour de {sport} : une collation en plus</span>
+        </label>
+      </div>
+      <Aujourdhui
+        profil={profil}
+        journee={{ ...journee, repas: journee.repas.map((r) => ({ ...r, mange: manges.has(r.id) })) }}
+        onMange={cocher}
+      />
+    </>
+  )
 }
 
 const COULEURS = [
@@ -112,6 +105,18 @@ const ALIMENTS = [
   'Fromage',
   'Huile d’olive',
   'Sauce soja',
+]
+
+/** Un petit-déjeuner et un déjeuner mangés, pour montrer la barre de calories. */
+const ALIMENTS_BARRE: readonly (readonly [string, number])[] = [
+  ['Flocons d’avoine', 375],
+  ['Lait demi-écrémé', 140],
+  ['Banane', 105],
+  ['Beurre de cacahuète', 180],
+  ['Poulet', 200],
+  ['Riz', 425],
+  ['Poireaux', 40],
+  ['Huile d’olive', 90],
 ]
 
 export function Vitrine() {
@@ -204,9 +209,7 @@ export function Vitrine() {
         <p class="discret">Huile d’olive et sauce soja n’ont pas de couleur définie : elles prennent la pastille neutre.</p>
         <BarreCalories
           objectifKcal={2800}
-          aliments={JOURNEE_EXEMPLE.repas[0]!.aliments
-            .concat(JOURNEE_EXEMPLE.repas[1]!.aliments)
-            .map((a, i) => ({ ...a, cle: String(i) }))}
+          aliments={ALIMENTS_BARRE.map(([nom, kcal], i) => ({ nom, quantite: '', kcal, cle: String(i) }))}
         />
       </section>
 

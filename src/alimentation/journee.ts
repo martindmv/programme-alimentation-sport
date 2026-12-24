@@ -1,7 +1,13 @@
+import { INGREDIENTS, type IdIngredient } from './catalogue-ingredients'
+import { COMPLEMENTS, libelleQuantite } from './formules'
+import type { FormuleDuJour, FormulesDuJour } from './formules-du-jour'
+import { valeursPour } from './ingredients'
+import type { Recette } from './recettes'
+
 /**
  * La journée telle que l'écran Aujourd'hui l'affiche : les repas prévus, dans
- * l'ordre, et ce qui en a été mangé. Forme provisoire, en attendant que le
- * Menu (Batchs et Formules quantifiées) la produise.
+ * l'ordre, et ce qui en a été mangé. Les Formules et leurs quantités viennent
+ * de formules-du-jour.ts ; les portions de Batch viendront du Menu.
  */
 
 export type MomentRepas = 'petit-dej' | 'dejeuner' | 'gouter' | 'diner' | 'collation'
@@ -34,6 +40,8 @@ export interface RepasDuJour {
 
 export interface Journee {
   repas: readonly RepasDuJour[]
+  /** Les calories visées ce jour-là : plus que l'Objectif un jour de Sport annexe. Absentes, c'est l'Objectif. */
+  cibleKcal?: number
 }
 
 export function kcalRepas(repas: RepasDuJour): number {
@@ -55,4 +63,70 @@ export function alimentsManges(journee: Journee): AlimentMange[] {
 /** Le premier repas pas encore mangé : c'est lui que l'on propose de cocher. */
 export function prochainRepas(journee: Journee): RepasDuJour | undefined {
   return journee.repas.find((r) => !r.mange)
+}
+
+/** Un Repas principal tel qu'il s'affiche : une portion de Batch. */
+export interface RepasPrincipalServi {
+  plat: string
+  precision?: string
+  aliments: readonly AlimentServi[]
+}
+
+/** Les aliments d'une portion de Recette, Légumes variables compris, dans l'ordre de la Recette. */
+export function alimentsDePortion(recette: Recette, legumesChoisis: readonly IdIngredient[]): AlimentServi[] {
+  const variables = recette.legumesVariables.map((emplacement, i) => ({ ingredient: legumesChoisis[i]!, g: emplacement.g }))
+  return [...recette.ingredients, ...variables].map(({ ingredient, g }) => ({
+    nom: INGREDIENTS[ingredient].nom,
+    quantite: `${g} g`,
+    kcal: Math.round(valeursPour(INGREDIENTS[ingredient], g).kcal),
+  }))
+}
+
+/** La journée complète : petit-déjeuner, déjeuner, goûter, dîner, puis les collations. */
+export function composerJournee({
+  dejeuner,
+  diner,
+  formules,
+}: {
+  dejeuner: RepasPrincipalServi
+  diner: RepasPrincipalServi
+  formules: FormulesDuJour
+}): Journee {
+  const duMoment = (moment: FormuleDuJour['moment']) => formules.formules.filter((f) => f.moment === moment)
+  const collations = duMoment('collation')
+  const principal = (id: 'dejeuner' | 'diner', repas: RepasPrincipalServi): RepasDuJour => ({
+    id,
+    moment: id,
+    ...repas,
+    mange: false,
+  })
+  return {
+    repas: [
+      ...duMoment('petit-dej').map((f) => repasDeFormule(f, 'petit-dej')),
+      principal('dejeuner', dejeuner),
+      ...duMoment('gouter').map((f) => repasDeFormule(f, 'gouter')),
+      principal('diner', diner),
+      ...collations.map((f, i) => repasDeFormule(f, collations.length > 1 ? `collation-${i + 1}` : 'collation')),
+    ],
+    cibleKcal: formules.cibleKcal,
+  }
+}
+
+function repasDeFormule(formule: FormuleDuJour, id: string): RepasDuJour {
+  const precisions = [
+    formule.sportAnnexe !== undefined && `jour de ${formule.sportAnnexe}`,
+    formule.complement !== undefined && `avec ${COMPLEMENTS[formule.complement].nom}`,
+  ].filter((p) => p !== false)
+  return {
+    id,
+    moment: formule.moment,
+    plat: formule.formule.nom,
+    ...(precisions.length > 0 && { precision: precisions.join(', ') }),
+    aliments: formule.aliments.map((a) => ({
+      nom: INGREDIENTS[a.ingredient].nom,
+      quantite: libelleQuantite(a.quantite, a.mesure),
+      kcal: Math.round(a.valeurs.kcal),
+    })),
+    mange: false,
+  }
 }
