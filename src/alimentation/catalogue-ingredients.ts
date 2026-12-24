@@ -176,6 +176,77 @@ const CATALOGUE = {
     achat: { nom: 'pomme', g: 150 },
     saison: 'pomme',
   },
+  // Les fruits des Formules : poids de la partie mangée, sans peau ni noyau.
+  poire: {
+    nom: 'Poire',
+    ciqual: 13037,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'poire', g: 170 },
+    saison: 'poire',
+  },
+  clementine: {
+    nom: 'Clémentine',
+    ciqual: 13024,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'filet de 1 kg', g: 750 },
+    saison: 'clementine',
+  },
+  kiwi: {
+    nom: 'Kiwi',
+    ciqual: 13021,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'kiwi', g: 75 },
+    saison: 'kiwi',
+  },
+  orange: {
+    nom: 'Orange',
+    ciqual: 13034,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'orange', g: 150 },
+    saison: 'orange',
+  },
+  fraise: {
+    nom: 'Fraises',
+    ciqual: 13014,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 250 g', g: 250 },
+    saison: 'fraise',
+  },
+  cerise: {
+    nom: 'Cerises',
+    ciqual: 13008,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 500 g', g: 450 },
+    saison: 'cerise',
+  },
+  abricot: {
+    nom: 'Abricot',
+    ciqual: 13000,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 500 g', g: 450 },
+    saison: 'abricot',
+  },
+  peche: {
+    nom: 'Pêche',
+    ciqual: 13043,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'pêche', g: 150 },
+    saison: 'peche',
+  },
+  prune: {
+    nom: 'Prune',
+    ciqual: 13100,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'barquette de 500 g', g: 450 },
+    saison: 'prune',
+  },
+  raisin: {
+    nom: 'Raisin',
+    ciqual: 13112,
+    rayon: 'fruits-legumes',
+    achat: { nom: 'grappe de 500 g', g: 470 },
+    saison: 'raisin',
+  },
 
   // Boulangerie
   baguette: {
@@ -655,6 +726,25 @@ const CATALOGUE = {
   'abricot-sec': {
     nom: 'Abricot sec',
     ciqual: 13001,
+    rayon: 'epicerie-sucree',
+    achat: { nom: 'sachet de 250 g', g: 250 },
+  },
+  // Les fruits secs se gardent : pas de saison.
+  pruneau: {
+    nom: 'Pruneaux',
+    ciqual: 13042,
+    rayon: 'epicerie-sucree',
+    achat: { nom: 'sachet de 250 g', g: 250 },
+  },
+  'raisin-sec': {
+    nom: 'Raisins secs',
+    ciqual: 13046,
+    rayon: 'epicerie-sucree',
+    achat: { nom: 'sachet de 250 g', g: 250 },
+  },
+  'figue-seche': {
+    nom: 'Figues sèches',
+    ciqual: 13013,
     rayon: 'epicerie-sucree',
     achat: { nom: 'sachet de 250 g', g: 250 },
   },

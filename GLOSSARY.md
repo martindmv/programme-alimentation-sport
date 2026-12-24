@@ -58,6 +58,10 @@ _Avoid_: Plat principal
 Un petit-déjeuner, un goûter ou une collation simple, sans cuisine, dont les quantités s'ajustent pour atteindre l'Objectif nutritionnel.
 _Avoid_: Snack, en-cas
 
+**Complément protéiné**:
+Un skyr, deux œufs ou un verre de lait ajouté à une Formule pauvre en protéines, ou à une autre quand la journée n'atteint pas l'objectif de protéines. Il fait partie du repas, rien à voir avec les compléments alimentaires.
+_Avoid_: Supplément, complément alimentaire, shaker
+
 **Recette**:
 Un plat de la base intégrée ou ajouté par l'utilisateur, décrit par ses ingrédients quantifiés par portion, ses valeurs nutritionnelles, son Temps actif et sa taille de Batch max.
 _Avoid_: Plat, repas
