@@ -32,6 +32,10 @@ _Avoid_: Split, planning, calendrier
 La Séance suivante dans la Rotation ; les jours où la faire sont suggérés et recalculés à chaque déclaration de Sport annexe. Une Séance manquée n'est pas rattrapée : la Rotation reprend où elle en était.
 _Avoid_: Séance du jour
 
+**Variante**:
+Un exercice qui peut en remplacer un autre, y compris pendant la Séance (machine prise) : même mouvement, autre exécution ou autre matériel, disponible dans le Lieu d'entraînement.
+_Avoid_: Alternative, substitut
+
 **Sport annexe**:
 Un sport pratiqué hors du programme de musculation (ex. foot, tennis), à des jours non fixes, déclaré à tout moment, y compris le jour même.
 _Avoid_: Autre sport, sport plaisir, activité

@@ -28,6 +28,10 @@ Les ingrédients (`src/alimentation/catalogue-ingredients.ts`) et les Recettes (
 
 `npm run verifier` contrôle la base : références valides, Batch d'au moins 3 portions, au moins 35 g de protéines par portion quel que soit le Légume variable. Les tests le lancent aussi.
 
+### Exercices et Rotation
+
+La bibliothèque d'exercices (`src/entrainement/catalogue-exercices.ts`) et les modèles de Séances (`src/entrainement/rotation.ts`) s'écrivent à la main. Au sein d'un mouvement, l'ordre du catalogue est celui de préférence : ajouter un exercice à la fin de son mouvement, et ne jamais changer un identifiant publié. Les tests vérifient chaque combinaison nombre de Séances × Lieu d'entraînement : exercices faisables, environ 60 minutes, un remplaçant pour chaque exercice.
+
 ### Stockage
 
 Tout est stocké dans IndexedDB, sur l'appareil (ADR 0001). Pour ajouter des données persistées, ajouter une migration en fin de liste dans `src/stockage/schema.ts` : l'export et l'import JSON (Réglages → Sauvegarde) couvrent automatiquement tous les magasins. Les valeurs stockées doivent survivre à un aller-retour JSON (dates en chaînes ISO).
