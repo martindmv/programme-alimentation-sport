@@ -4,6 +4,7 @@ import { RECETTES } from '../alimentation/base-recettes'
 import { INGREDIENTS, type IdIngredient } from '../alimentation/catalogue-ingredients'
 import { ingredientsInconnus, legumesPossibles } from '../alimentation/correspondance'
 import { estDeSaison } from '../alimentation/ingredients'
+import { conseilCuisson, cuissonUnJourDeSport, nomsDesSports } from '../alimentation/jour-de-sport'
 import {
   changerLegume,
   contexteMenu,
@@ -25,16 +26,20 @@ import { ChoixSemaine } from '../composants/choix-semaine'
 import { Chargement, Erreur, EtatVide } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
 import { jourDeLaSemaine, moisDuJour, versDate, versJour, type JourIso } from '../dates'
+import type { SportDeclare } from '../entrainement/jours-suggeres'
 import { formaterDate, formaterJour, formaterJourCourt, formaterNombre } from '../format'
 import { majuscule, type Profil } from '../profil/profil'
 import { baseApp } from '../stockage/base-app'
 import { declarerRepasHorsPlan, enregistrerMenu, lireMenus, lireRepasHorsPlan } from '../stockage/menus'
+import { lireSportsDeclares } from '../stockage/sports'
 import { useRepriseUnAutreJour } from './reprise'
 
 interface Donnees {
   aujourdhui: JourIso
   menus: readonly MenuSemaine[]
   repasHorsPlan: readonly RepasPrincipal[]
+  /** Les Sports annexes déclarés : ils n'influent pas sur le Menu, mais on prévient s'ils gênent une cuisson. */
+  sports: readonly SportDeclare[]
   /** Le jour des courses du Menu affiché. */
   date: JourIso
 }
@@ -98,9 +103,13 @@ export function Menu({ profil }: { profil: Profil }) {
     setErreurLecture(false)
     try {
       const db = await baseApp()
-      const [menus, repasHorsPlan] = await Promise.all([lireMenus(db), lireRepasHorsPlan(db)])
+      const [menus, repasHorsPlan, sports] = await Promise.all([
+        lireMenus(db),
+        lireRepasHorsPlan(db),
+        lireSportsDeclares(db),
+      ])
       const aujourdhui = versJour(new Date())
-      afficher({ aujourdhui, menus, repasHorsPlan, date: dateParDefaut(profil, aujourdhui, menus) })
+      afficher({ aujourdhui, menus, repasHorsPlan, sports, date: dateParDefaut(profil, aujourdhui, menus) })
     } catch (e) {
       console.error(e)
       setErreurLecture(true)
@@ -146,7 +155,7 @@ export function Menu({ profil }: { profil: Profil }) {
     afficher({ ...donnees, repasHorsPlan: horsPlan ? [...autres, repas] : autres })
   }
 
-  const { aujourdhui, menus } = donnees
+  const { aujourdhui, menus, sports } = donnees
   const enCours = menuEnCours(aujourdhui, menus)?.dateCourses
   return (
     <div class="menu-semaine">
@@ -158,7 +167,7 @@ export function Menu({ profil }: { profil: Profil }) {
         onChoisir={(date) => afficher({ ...donnees, date })}
       />
       {menu.valideLe !== undefined ? (
-        <MenuValide menu={menu} valideLe={menu.valideLe} />
+        <MenuValide menu={menu} valideLe={menu.valideLe} sports={sports} aujourdhui={aujourdhui} />
       ) : (
         <Proposition
           key={menu.dateCourses}
@@ -166,6 +175,8 @@ export function Menu({ profil }: { profil: Profil }) {
           profil={profil}
           contexte={contexteDe(profil, donnees)}
           repasHorsPlan={donnees.repasHorsPlan}
+          sports={sports}
+          aujourdhui={aujourdhui}
           onModifier={modifier}
           onDeclarer={declarer}
           onValider={valider}
@@ -181,7 +192,17 @@ export function Menu({ profil }: { profil: Profil }) {
   )
 }
 
-function MenuValide({ menu, valideLe }: { menu: MenuSemaine; valideLe: string }) {
+function MenuValide({
+  menu,
+  valideLe,
+  sports,
+  aujourdhui,
+}: {
+  menu: MenuSemaine
+  valideLe: string
+  sports: readonly SportDeclare[]
+  aujourdhui: JourIso
+}) {
   return (
     <section aria-labelledby="titre-menu">
       <TitreMenu menu={menu} />
@@ -193,7 +214,7 @@ function MenuValide({ menu, valideLe }: { menu: MenuSemaine; valideLe: string })
       </a>
       <ol class="batchs">
         {menu.batchs.map((batch, i) => (
-          <Batch key={i} batch={batch} menu={menu} />
+          <Batch key={i} batch={batch} menu={menu} sports={sports} aujourdhui={aujourdhui} />
         ))}
       </ol>
       <RepasNonCouverts menu={menu} />
@@ -206,6 +227,8 @@ function Proposition({
   profil,
   contexte,
   repasHorsPlan,
+  sports,
+  aujourdhui,
   onModifier,
   onDeclarer,
   onValider,
@@ -214,6 +237,8 @@ function Proposition({
   profil: Profil
   contexte: ContexteMenu
   repasHorsPlan: readonly RepasPrincipal[]
+  sports: readonly SportDeclare[]
+  aujourdhui: JourIso
   onModifier: (menu: MenuSemaine) => void
   onDeclarer: (repas: RepasPrincipal, horsPlan: boolean) => Promise<void>
   onValider: () => Promise<void>
@@ -256,7 +281,7 @@ function Proposition({
         {menu.batchs.length > 0 && (
           <ol class="batchs">
             {menu.batchs.map((batch, i) => (
-              <Batch key={i} batch={batch} menu={menu}>
+              <Batch key={i} batch={batch} menu={menu} sports={sports} aujourdhui={aujourdhui}>
                 <ChoixLegumes
                   batch={batch}
                   profil={profil}
@@ -314,7 +339,19 @@ function libelleRepas({ date, moment }: RepasPrincipal): string {
 /** Sous ce poids par portion, un ingrédient (huile, épices, ail…) n'est pas cité dans le résumé du Batch. */
 const INGREDIENT_CITE_MIN_G = 50
 
-function Batch({ batch, menu, children }: { batch: BatchDuMenu; menu: MenuSemaine; children?: ComponentChildren }) {
+function Batch({
+  batch,
+  menu,
+  sports,
+  aujourdhui,
+  children,
+}: {
+  batch: BatchDuMenu
+  menu: MenuSemaine
+  sports: readonly SportDeclare[]
+  aujourdhui: JourIso
+  children?: ComponentChildren
+}) {
   const recette = recetteDe(batch)
   const { kcal, proteinesG } = valeursParPortion(recette, batch.legumes)
   const [premier, dernier] = [batch.repas[0]!, batch.repas.at(-1)!]
@@ -324,6 +361,7 @@ function Batch({ batch, menu, children }: { batch: BatchDuMenu; menu: MenuSemain
     ...batch.legumes,
   ]
   const cuisson = formaterJour(versDate(batch.dateLimiteCuisson))
+  const jourDeSport = cuissonUnJourDeSport(batch, menu, sports, aujourdhui)
   return (
     <li class="batch">
       <h3>{recette.nom}</h3>
@@ -337,6 +375,12 @@ function Batch({ batch, menu, children }: { batch: BatchDuMenu; menu: MenuSemain
           ? `À cuisiner le jour des courses, ${cuisson}`
           : `À cuisiner au plus tard ${cuisson}`}
       </p>
+      {jourDeSport && (
+        <p class="alerte">
+          Jour de {nomsDesSports(sports.filter((s) => s.jour === batch.dateLimiteCuisson))}.{' '}
+          {conseilCuisson(jourDeSport.laVeille)}
+        </p>
+      )}
       <ul class="aliments">
         {aliments.map((id) => (
           <li key={id}>

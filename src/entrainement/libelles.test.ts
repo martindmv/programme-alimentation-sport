@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { libelleDuree, libelleSeries, libelleVolume } from './libelles'
+import { libelleDuree, libelleJour, libelleSeries, libelleSports, libelleVolume } from './libelles'
 import { objectifExercice } from './progression'
 
 describe('Libellés de la Séance', () => {
@@ -19,5 +19,22 @@ describe('Libellés de la Séance', () => {
 
   it('écrit une durée en minutes et secondes', () => {
     expect([125, 60, 9, 0].map(libelleDuree)).toEqual(['2:05', '1:00', '0:09', '0:00'])
+  })
+
+  it('nomme un jour par rapport à aujourd’hui', () => {
+    const jours = ['2026-12-25', '2026-12-26', '2026-12-27', '2027-01-01']
+    expect(jours.map((j) => libelleJour(j, '2026-12-25'))).toEqual([
+      'aujourd’hui',
+      'demain',
+      'dimanche 27 décembre',
+      'vendredi 1 janvier',
+    ])
+  })
+
+  it('énumère des Sports annexes et leur jour', () => {
+    const foot = { jour: '2026-12-25', sport: 'foot' }
+    const tennis = { jour: '2026-12-28', sport: 'tennis' }
+    expect(libelleSports([foot], '2026-12-25')).toBe('foot aujourd’hui')
+    expect(libelleSports([foot, tennis], '2026-12-25')).toBe('foot aujourd’hui et tennis lundi 28')
   })
 })
