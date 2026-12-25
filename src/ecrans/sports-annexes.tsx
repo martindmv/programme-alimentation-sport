@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { SUPPLEMENT_SPORT_ANNEXE_KCAL } from '../alimentation/formules-du-jour'
 import { collationDeSport, conseilCuisson, cuissonsDuJour } from '../alimentation/jour-de-sport'
+import { suivreMenus, type Suivi } from '../alimentation/glissement'
 import { alimentsDeFormule } from '../alimentation/journee'
 import type { MenuSemaine } from '../alimentation/menu'
 import { Bouton } from '../composants/bouton'
@@ -19,6 +20,7 @@ export function SportsAnnexes({
   profil,
   sports,
   menus,
+  suivi,
   prochaine,
   aujourdhui,
   onDeclarer,
@@ -27,6 +29,7 @@ export function SportsAnnexes({
   /** Tous les Sports annexes déclarés, dans l'ordre des jours. */
   sports: readonly SportDeclare[]
   menus: readonly MenuSemaine[]
+  suivi: Suivi
   prochaine: SeanceSuggeree
   aujourdhui: JourIso
   onDeclarer: (sport: SportDeclare, declare: boolean) => Promise<boolean>
@@ -56,6 +59,7 @@ export function SportsAnnexes({
               profil={profil}
               sports={sports}
               menus={menus}
+              suivi={suivi}
               aujourdhui={aujourdhui}
               onAnnuler={(sport) => void declarer(sport, false)}
             />
@@ -81,6 +85,7 @@ function JourDeSport({
   profil,
   sports,
   menus,
+  suivi,
   aujourdhui,
   onAnnuler,
 }: {
@@ -88,10 +93,11 @@ function JourDeSport({
   profil: Profil
   sports: readonly SportDeclare[]
   menus: readonly MenuSemaine[]
+  suivi: Suivi
   aujourdhui: JourIso
   onAnnuler: (sport: SportDeclare) => void
 }) {
-  const collation = collationDeSport({ profil, menus, sports, jour })
+  const collation = collationDeSport({ profil, menus, suivi, sports, jour })
   return (
     <li>
       {sports
@@ -127,7 +133,7 @@ function JourDeSport({
       ) : (
         <p>Une collation en plus ce jour-là, environ {SUPPLEMENT_SPORT_ANNEXE_KCAL} kcal</p>
       )}
-      {cuissonsDuJour(menus, jour, sports, aujourdhui).map(({ recette, laVeille }) => (
+      {cuissonsDuJour(suivreMenus(menus, suivi), jour, sports, aujourdhui).map(({ recette, laVeille }) => (
         <p key={recette.id} class="alerte">
           Dernier jour pour cuisiner « {recette.nom} » ({recette.tempsActifMin} min de Temps actif).{' '}
           {conseilCuisson(laVeille)}

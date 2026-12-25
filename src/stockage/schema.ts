@@ -16,6 +16,9 @@ export const MAGASIN_REPAS_HORS_PLAN = 'repasHorsPlan'
 export const MAGASIN_ARTICLES_COCHES = 'articlesCoches'
 export const MAGASIN_SEANCES = 'seances'
 export const MAGASIN_SPORTS_DECLARES = 'sportsDeclares'
+export const MAGASIN_REPAS_MANGES = 'repasManges'
+export const MAGASIN_CUISSONS = 'cuissons'
+export const MAGASIN_PESEES = 'pesees'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -46,6 +49,12 @@ export const MIGRATIONS: readonly Migration[] = [
   // v7 : les Sports annexes déclarés, par jour et nom du sport.
   (db) => {
     db.createObjectStore(MAGASIN_SPORTS_DECLARES, { keyPath: ['jour', 'sport'] })
+  },
+  // v8 : le suivi du quotidien : repas mangés, par jour et repas ; Batchs cuisinés, par jour des courses et Recette ; Pesées, par jour.
+  (db) => {
+    db.createObjectStore(MAGASIN_REPAS_MANGES, { keyPath: ['date', 'id'] })
+    db.createObjectStore(MAGASIN_CUISSONS, { keyPath: ['dateCourses', 'recette'] })
+    db.createObjectStore(MAGASIN_PESEES, { keyPath: 'jour' })
   },
 ]
 

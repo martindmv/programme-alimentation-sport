@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { contexteMenu, proposerMenu, type MenuSemaine } from '../alimentation/menu'
 import { profilExemple } from '../test/profil-exemple'
 import { ouvrirBase, type Base } from './base'
-import { declarerRepasHorsPlan, enregistrerMenu, lireMenus, lireRepasHorsPlan } from './menus'
+import { enregistrerMenu, lireMenus, lireRepasHorsPlan } from './menus'
 import { enregistrerProfil, lireProfil } from './profil'
 import { exporter, lireSauvegarde, restaurer, serialiser } from './sauvegarde'
 import { MAGASIN_MENUS, MIGRATIONS } from './schema'
+import { declarerRepasHorsPlan } from './suivi'
 
 let ouvertes: Base[] = []
 
