@@ -16,6 +16,7 @@ import { Bouton, BoutonMange } from '../composants/bouton'
 import { Champ } from '../composants/champ'
 import { Chargement, EtatVide, Erreur } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
+import { SaisiePoids } from '../composants/saisie-poids'
 import type { Profil } from '../profil/profil'
 import { AujourdhuiVue } from './aujourdhui'
 
@@ -192,6 +193,13 @@ export function Vitrine() {
             inputMode="numeric"
             value="18"
             erreur="Indiquez une taille entre 120 et 230 cm."
+          />
+          <SaisiePoids libelle="Nouvelle Pesée" onEnregistrer={async () => undefined} />
+          <SaisiePoids
+            libelle="Pesée à corriger"
+            poidsKg={71.5}
+            onEnregistrer={async () => undefined}
+            onAnnuler={() => undefined}
           />
         </div>
       </section>

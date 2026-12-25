@@ -9,7 +9,9 @@ import type { Profil } from '../profil/profil'
  * 3. + surplus (prise de masse en v1).
  * 4. Protéines 1,8 g/kg, lipides au moins 0,8 g/kg, glucides pour le reste.
  *
- * Le Bilan révisera plus tard ces chiffres ; ce module ne donne que le point de départ.
+ * Chaque Bilan révise ensuite ces chiffres (profil/bilan.ts) : il met à jour le
+ * poids du Profil et son ajustement, ajouté au surplus. Tout ce qui se calcule
+ * depuis le Profil en tient donc compte.
  */
 
 /** Surplus de la prise de masse, en kcal par jour. */
@@ -39,7 +41,7 @@ export const FACTEUR_ACTIVITE = {
 
 export type DonneesObjectif = Pick<
   Profil,
-  'tailleCm' | 'poidsKg' | 'age' | 'sexe' | 'seancesParSemaine' | 'sportsAnnexes'
+  'tailleCm' | 'poidsKg' | 'age' | 'sexe' | 'seancesParSemaine' | 'sportsAnnexes' | 'ajustementKcal'
 >
 
 export interface OptionsObjectif {
@@ -69,8 +71,18 @@ export interface DetailObjectif {
   /** Métabolisme de base × facteur d'activité, en kcal par jour. */
   depenseJournaliere: number
   surplusKcal: number
+  /** Ce que les Bilans ont ajouté ou retiré au total, en kcal par jour ; 0 avant le premier. */
+  ajustementKcal: number
   /** Prise de poids visée, en grammes par semaine, arrondie à la dizaine. */
   priseViseeG: { min: number; max: number }
+}
+
+/** La prise de poids visée à ce poids, en grammes par semaine, arrondie à la dizaine. */
+export function priseViseeG(poidsKg: number): { min: number; max: number } {
+  return {
+    min: arrondir(poidsKg * 1000 * PRISE_VISEE_PAR_SEMAINE.min, 10),
+    max: arrondir(poidsKg * 1000 * PRISE_VISEE_PAR_SEMAINE.max, 10),
+  }
 }
 
 /** Mifflin-St Jeor, en kcal par jour. */
@@ -105,7 +117,8 @@ export function calculerObjectifNutritionnel(
   const activite = facteurActivite(profil)
   // Calcul en centièmes entiers : 1 700 × 1,47 donne bien 2 499, sans erreur d'arrondi flottant.
   const depenseJournaliere = Math.round((mb * Math.round(activite.facteur * 100)) / 100)
-  const calories = arrondir(depenseJournaliere + surplusKcal, 10)
+  const ajustementKcal = profil.ajustementKcal ?? 0
+  const calories = arrondir(depenseJournaliere + surplusKcal + ajustementKcal, 10)
 
   const proteinesG = Math.round(PROTEINES_G_PAR_KG * profil.poidsKg)
   const lipidesMinG = Math.round(LIPIDES_MIN_G_PAR_KG * profil.poidsKg)
@@ -124,10 +137,8 @@ export function calculerObjectifNutritionnel(
       facteurPlafonne: activite.plafonne,
       depenseJournaliere,
       surplusKcal,
-      priseViseeG: {
-        min: arrondir(profil.poidsKg * 1000 * PRISE_VISEE_PAR_SEMAINE.min, 10),
-        max: arrondir(profil.poidsKg * 1000 * PRISE_VISEE_PAR_SEMAINE.max, 10),
-      },
+      ajustementKcal,
+      priseViseeG: priseViseeG(profil.poidsKg),
     },
   }
 }

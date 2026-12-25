@@ -197,9 +197,8 @@ p {
   bottom: 0;
   z-index: 2;
   display: flex;
-  gap: var(--e-2);
-  padding: var(--e-2) calc(env(safe-area-inset-right) + var(--e-3)) calc(env(safe-area-inset-bottom) + var(--e-2))
-    calc(env(safe-area-inset-left) + var(--e-3));
+  padding: var(--e-2) calc(env(safe-area-inset-right) + var(--e-2)) calc(env(safe-area-inset-bottom) + var(--e-2))
+    calc(env(safe-area-inset-left) + var(--e-2));
   border-top: 1px solid var(--filet);
   background: color-mix(in srgb, var(--blanc) 94%, transparent);
   backdrop-filter: blur(12px);
@@ -210,9 +209,12 @@ p {
   display: none;
 }
 
+/* Cinq onglets tiennent sur 320 px : chacun a la largeur de son titre, plus sa part du reste. */
 .navigation a {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 44px;
+  padding: 0 var(--e-1);
+  font-size: var(--taille-s);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -447,6 +449,28 @@ input[aria-invalid='true'] {
 .champ .saisie input {
   width: 8em;
   font-variant-numeric: tabular-nums;
+}
+
+/* La saisie d'une Pesée : le bouton à côté du champ, ou dessous quand la place manque. */
+.saisie-poids {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--e-3);
+}
+
+.saisie-poids .champ {
+  flex: 0 1 12rem;
+}
+
+.saisie-poids .champ .saisie input {
+  width: 6em;
+}
+
+.saisie-poids .boutons {
+  display: flex;
+  gap: var(--e-3);
 }
 
 /* ———————————————————— Pastilles et barre de calories ———————————————————— */
@@ -1257,23 +1281,25 @@ button.reponse:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-.pesee {
+.a-faire .tendance {
   align-self: stretch;
   display: flex;
-  align-items: flex-end;
-  gap: var(--e-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-2);
+  color: var(--encre-douce);
+  font-variant-numeric: tabular-nums;
 }
 
-.pesee .champ {
-  flex: 0 1 auto;
+.a-faire .tendance strong {
+  color: var(--encre);
 }
 
-.pesee .champ .saisie input {
-  width: 6em;
-}
-
-.pesee button {
-  flex: none;
+.a-faire .tendance a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
 }
 
 .rappel {
@@ -1360,6 +1386,79 @@ button.reponse:hover:not(:disabled) {
 
 .explication p {
   margin: 0;
+}
+
+/* ———————————————————— Suivi ———————————————————— */
+
+.suivi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-7);
+  max-width: var(--largeur-texte);
+}
+
+.suivi section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.suivi p {
+  margin: 0;
+}
+
+.suivi .grand-chiffre {
+  color: var(--encre-douce);
+}
+
+.suivi .grand-chiffre strong {
+  font-family: var(--police-titre);
+  font-size: var(--taille-3xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--encre);
+  font-variant-numeric: tabular-nums;
+}
+
+.suivi .date::first-letter,
+.pesees .jour::first-letter {
+  text-transform: uppercase;
+}
+
+.pesees {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pesees li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  min-height: 56px;
+  border-bottom: 1px solid var(--filet);
+}
+
+.pesees li:has(form) {
+  padding: var(--e-4) 0;
+}
+
+.pesees .jour {
+  flex: 1;
+  display: block;
+}
+
+.pesees .poids {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Une même largeur pour « Ajouter » et « Modifier » : les poids restent alignés. */
+.pesees .jour ~ button {
+  flex: none;
+  width: 4.5rem;
+  text-align: right;
 }
 
 /* ———————————————————— Menu de la semaine ———————————————————— */
@@ -2081,6 +2180,7 @@ button.entete-exercice:hover:not(:disabled) {
 
   .navigation a {
     flex: none;
+    font-size: var(--taille-m);
     justify-content: flex-start;
     padding: 0 var(--e-3);
   }

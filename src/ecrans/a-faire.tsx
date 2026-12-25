@@ -7,15 +7,16 @@ import { conseilCuisson, nomsDesSports } from '../alimentation/jour-de-sport'
 import { libelleBesoin } from '../alimentation/liste-de-courses'
 import type { MenuSemaine } from '../alimentation/menu'
 import { Bouton } from '../composants/bouton'
-import { Champ } from '../composants/champ'
 import { Pastille } from '../composants/pastille'
+import { SaisiePoids } from '../composants/saisie-poids'
 import { versDate, type JourIso } from '../dates'
 import { seanceEnCours, seancesFaites, type SeanceSuivie } from '../entrainement/deroule'
 import { suggererJours, type SportDeclare } from '../entrainement/jours-suggeres'
 import { nomSeance } from '../entrainement/rotation'
 import { formaterJourCourt, formaterNombre } from '../format'
-import { lirePoids, type Pesee } from '../profil/pesees'
-import { BORNES, type Profil } from '../profil/profil'
+import { libelleBilan, libelleProchainBilan, prochainBilan, type SuiviPoids } from '../profil/bilan'
+import { PESEES_MIN, poidsTendance, type Pesee } from '../profil/pesees'
+import type { Profil } from '../profil/profil'
 import { libelleSurplus } from './repas-hors-plan'
 
 /** Ce qu'il y a à faire aujourd'hui en dehors des repas : Pesée, Séance, cuisine et congélateur. */
@@ -26,7 +27,7 @@ export function AFaire({
   suivis,
   sports,
   seances,
-  pesee,
+  poids,
   onPesee,
   onCuisine,
 }: {
@@ -36,7 +37,7 @@ export function AFaire({
   suivis: readonly MenuSuivi[]
   sports: readonly SportDeclare[]
   seances: readonly SeanceSuivie[]
-  pesee: Pesee | undefined
+  poids: SuiviPoids
   onPesee: (pesee: Pesee) => Promise<boolean>
   onCuisine: (cuisson: Cuisson, cuisine: boolean) => void
 }) {
@@ -44,7 +45,7 @@ export function AFaire({
     <section class="a-faire" aria-labelledby="titre-a-faire">
       <h2 id="titre-a-faire">À faire aujourd’hui</h2>
       <ul>
-        <PeseeDuJour key={aujourdhui} pesee={pesee} onEnregistrer={(poidsKg) => onPesee({ jour: aujourdhui, poidsKg })} />
+        <PeseeDuJour key={aujourdhui} poids={poids} aujourdhui={aujourdhui} onPesee={onPesee} />
         <SeanceDuJour profil={profil} aujourdhui={aujourdhui} sports={sports} seances={seances} />
         {batchsACuisiner(suivis, sports, aujourdhui).map((aCuisiner) => (
           <Cuisine
@@ -95,67 +96,70 @@ function Tache({ titre, action, children }: { titre: string; action?: ComponentC
   )
 }
 
+/** La Pesée du matin, le Poids tendance qu'elle donne, et le Bilan le jour où il se fait. */
 function PeseeDuJour({
-  pesee,
-  onEnregistrer,
+  poids: { pesees, bilans },
+  aujourdhui,
+  onPesee,
 }: {
-  pesee: Pesee | undefined
-  onEnregistrer: (poidsKg: number) => Promise<boolean>
+  poids: SuiviPoids
+  aujourdhui: JourIso
+  onPesee: (pesee: Pesee) => Promise<boolean>
 }) {
-  const [saisie, setSaisie] = useState<string | undefined>(pesee ? undefined : '')
-  const [erreur, setErreur] = useState<string | undefined>(undefined)
+  const [modification, setModification] = useState(false)
+  const pesee = pesees.find((p) => p.jour === aujourdhui)
+  const tendance = poidsTendance(pesees, aujourdhui)
+  const dernier = bilans.at(-1)
+  const prochain = prochainBilan(pesees, dernier, aujourdhui)
 
-  if (pesee && saisie === undefined) {
-    return (
-      <Tache
-        titre="Pesée"
-        action={
+  return (
+    <li>
+      {pesee && !modification ? (
+        <div class="ligne-titre">
+          <h3>Pesée</h3>
           <span class="valeur">
             {formaterNombre(pesee.poidsKg, 1)} kg
-            <Bouton
-              variante="discret"
-              aria-label="Modifier la Pesée"
-              onClick={() => setSaisie(String(pesee.poidsKg).replace('.', ','))}
-            >
+            <Bouton variante="discret" aria-label="Modifier la Pesée" onClick={() => setModification(true)}>
               Modifier
             </Bouton>
           </span>
-        }
-      />
-    )
-  }
-
-  const enregistrer = async () => {
-    const poids = lirePoids(saisie ?? '')
-    if (poids === undefined) {
-      setErreur(`Indiquez un poids entre ${BORNES.poidsKg.min} et ${BORNES.poidsKg.max} kg.`)
-      return
-    }
-    setErreur(undefined)
-    if (await onEnregistrer(poids)) setSaisie(undefined)
-  }
-  return (
-    <li>
-      <form
-        class="pesee"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void enregistrer()
-        }}
-      >
-        <Champ
+        </div>
+      ) : (
+        <SaisiePoids
           libelle="Pesée du matin"
           aide="À jeun, après être passé aux toilettes."
-          unite="kg"
-          inputMode="decimal"
-          value={saisie ?? ''}
-          erreur={erreur}
-          onChange={setSaisie}
+          poidsKg={pesee?.poidsKg}
+          focus={modification}
+          onEnregistrer={async (poidsKg) => {
+            if (await onPesee({ jour: aujourdhui, poidsKg })) setModification(false)
+          }}
+          onAnnuler={modification ? () => setModification(false) : undefined}
         />
-        <Bouton type="submit" variante="secondaire">
-          Enregistrer
-        </Bouton>
-      </form>
+      )}
+      {pesees.length > 0 && (
+        <p class="tendance">
+          {tendance ? (
+            <>
+              Poids tendance : <strong>{formaterNombre(tendance.poidsKg, 1)} kg</strong>
+            </>
+          ) : (
+            `Poids tendance dès ${PESEES_MIN} Pesées sur 7 jours`
+          )}
+          <a href="#/suivi">Voir le Suivi</a>
+        </p>
+      )}
+      {/* Toujours présent, pour que les lecteurs d'écran annoncent le Bilan quand il se fait. */}
+      <div role="status">
+        {dernier?.jour === aujourdhui ? (
+          <p>
+            <strong>Bilan.</strong> {libelleBilan(dernier)}
+          </p>
+        ) : (
+          (prochain.etat === 'attendu' || prochain.etat === 'reporte') && (
+            <p class="discret">{libelleProchainBilan(prochain)}</p>
+          )
+        )}
+      </div>
     </li>
   )
 }

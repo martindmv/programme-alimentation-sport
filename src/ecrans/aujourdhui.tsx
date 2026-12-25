@@ -27,12 +27,13 @@ import { versJour, type JourIso } from '../dates'
 import type { SeanceSuivie } from '../entrainement/deroule'
 import type { SportDeclare } from '../entrainement/jours-suggeres'
 import { formaterNombre } from '../format'
+import type { SuiviPoids } from '../profil/bilan'
 import type { Pesee } from '../profil/pesees'
 import type { Profil } from '../profil/profil'
 import type { Base } from '../stockage/base'
 import { baseApp } from '../stockage/base-app'
 import { lireMenus } from '../stockage/menus'
-import { enregistrerPesee, lirePesee } from '../stockage/pesees'
+import { enregistrerPesee, lireSuiviPoids } from '../stockage/pesees'
 import { lireSeances } from '../stockage/seances'
 import { lireSportsDeclares } from '../stockage/sports'
 import { declarerRepasHorsPlan, lireSuivi, noterCuisson, noterRepasMange } from '../stockage/suivi'
@@ -46,13 +47,13 @@ interface Donnees {
   suivi: Suivi
   sports: readonly SportDeclare[]
   seances: readonly SeanceSuivie[]
-  pesee: Pesee | undefined
+  poids: SuiviPoids
 }
 
 const n = formaterNombre
 const centiemes = (c: number) => n(c / 100, 2)
 
-export function Aujourdhui({ profil }: { profil: Profil }) {
+export function Aujourdhui({ profil, onProfil }: { profil: Profil; onProfil: (profil: Profil) => void }) {
   const [donnees, setDonnees] = useState<Donnees | undefined>(undefined)
   const [erreurLecture, setErreurLecture] = useState(false)
   const [erreurEcriture, setErreurEcriture] = useState(false)
@@ -65,14 +66,14 @@ export function Aujourdhui({ profil }: { profil: Profil }) {
     try {
       const db = await baseApp()
       const aujourdhui = versJour(new Date())
-      const [menus, suivi, sports, seances, pesee] = await Promise.all([
+      const [menus, suivi, sports, seances, poids] = await Promise.all([
         lireMenus(db),
         lireSuivi(db),
         lireSportsDeclares(db),
         lireSeances(db),
-        lirePesee(db, aujourdhui),
+        lireSuiviPoids(db),
       ])
-      setDonnees({ aujourdhui, menus, suivi, sports, seances, pesee })
+      setDonnees({ aujourdhui, menus, suivi, sports, seances, poids })
     } catch (e) {
       console.error(e)
       setErreurLecture(true)
@@ -96,16 +97,19 @@ export function Aujourdhui({ profil }: { profil: Profil }) {
   }
   if (!donnees) return <Chargement libelle="Préparation de la journée" />
 
-  /** Écrit sur l'appareil, puis affiche. Rend faux si rien n'a été enregistré. */
-  const ecrire = async (action: (db: Base) => Promise<void>, suite: Partial<Donnees>): Promise<boolean> => {
+  /** Écrit sur l'appareil, puis affiche `suite` et ce que rend l'écriture. Rend faux si rien n'a été enregistré. */
+  const ecrire = async (
+    action: (db: Base) => Promise<Partial<Donnees> | void>,
+    suite: Partial<Donnees> = {},
+  ): Promise<boolean> => {
     // Un second appui pendant l'écriture partirait d'un état périmé.
     if (ecriture.current) return false
     ecriture.current = true
     setErreurEcriture(false)
     setAnnonce(undefined)
     try {
-      await action(await baseApp())
-      setDonnees((d) => d && { ...d, ...suite })
+      const resultat = await action(await baseApp())
+      setDonnees((d) => d && { ...d, ...suite, ...resultat })
       return true
     } catch (e) {
       console.error(e)
@@ -116,7 +120,7 @@ export function Aujourdhui({ profil }: { profil: Profil }) {
     }
   }
 
-  const { aujourdhui, menus, suivi, sports, seances, pesee } = donnees
+  const { aujourdhui, menus, suivi, sports, seances, poids } = donnees
   const suivis = suivreMenus(menus, suivi)
   const journee = journeeDuJour({ profil, menus, suivi, sports, jour: aujourdhui })
 
@@ -142,6 +146,14 @@ export function Aujourdhui({ profil }: { profil: Profil }) {
     })
   }
 
+  // Un Bilan révise le Profil : la journée affichée suit aussitôt le nouvel Objectif nutritionnel.
+  const peser = (pesee: Pesee) =>
+    ecrire(async (db) => {
+      const { profil: suite, ...nouveau } = await enregistrerPesee(db, pesee)
+      onProfil(suite)
+      return { poids: nouveau }
+    })
+
   // Le jour des courses, le Menu qui se termine et celui qui commence ont chacun un repas du jour.
   const repasDeLaSemaine = suivis
     .filter((m) => m.dateCourses <= aujourdhui && aujourdhui <= m.jusquau)
@@ -162,8 +174,8 @@ export function Aujourdhui({ profil }: { profil: Profil }) {
             suivis={suivis}
             sports={sports}
             seances={seances}
-            pesee={pesee}
-            onPesee={(nouvelle) => ecrire((db) => enregistrerPesee(db, nouvelle), { pesee: nouvelle })}
+            poids={poids}
+            onPesee={peser}
             onCuisine={(cuisson, cuisine) => void cuisiner(cuisson, cuisine)}
           />
         }
@@ -398,11 +410,20 @@ function ObjectifJour({
           </li>
           <li>
             <strong>
-              + {n(detail.surplusKcal)} kcal pour la prise de masse : {n(calories)} kcal
-            </strong>{' '}
-            (arrondi à la dizaine). De quoi prendre {n(detail.priseViseeG.min)} à {n(detail.priseViseeG.max)} g par
-            semaine, sans trop de gras.
+              + {n(detail.surplusKcal)} kcal pour la prise de masse{detail.ajustementKcal === 0 && ` : ${n(calories)} kcal`}
+            </strong>
+            {detail.ajustementKcal === 0 && ' (arrondi à la dizaine)'}. De quoi prendre {n(detail.priseViseeG.min)} à{' '}
+            {n(detail.priseViseeG.max)} g par semaine, sans trop de gras.
           </li>
+          {detail.ajustementKcal !== 0 && (
+            <li>
+              <strong>
+                {detail.ajustementKcal > 0 ? '+' : '−'} {n(Math.abs(detail.ajustementKcal))} kcal depuis vos Bilans :{' '}
+                {n(calories)} kcal
+              </strong>{' '}
+              (arrondi à la dizaine). La formule reste une estimation : l’évolution de votre Poids tendance la corrige.
+            </li>
+          )}
           <li>
             <strong>Protéines : {n(PROTEINES_G_PAR_KG, 1)} g par kg</strong>, soit {n(proteinesG)} g (
             {n(proteinesG * KCAL_PAR_G.proteines)} kcal), pour construire du muscle.
@@ -417,7 +438,7 @@ function ObjectifJour({
           </li>
         </ol>
         <p class="discret">
-          Ces chiffres sont un point de départ : chaque Bilan les révisera selon l’évolution du Poids tendance.
+          Toutes les 2 semaines, un Bilan révise ces chiffres selon l’évolution du Poids tendance.
         </p>
       </details>
     </section>

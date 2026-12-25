@@ -4,10 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Cuisson, RepasMange } from '../alimentation/glissement'
 import { profilExemple } from '../test/profil-exemple'
 import { ouvrirBase, type Base } from './base'
-import { enregistrerPesee, lirePesee } from './pesees'
 import { enregistrerProfil, lireProfil } from './profil'
 import { exporter, lireSauvegarde, restaurer, serialiser } from './sauvegarde'
-import { MAGASIN_CUISSONS, MAGASIN_PESEES, MAGASIN_REPAS_MANGES, MIGRATIONS } from './schema'
+import { MAGASIN_CUISSONS, MAGASIN_REPAS_MANGES, MIGRATIONS } from './schema'
 import { declarerRepasHorsPlan, lireSuivi, noterCuisson, noterRepasMange } from './suivi'
 
 let ouvertes: Base[] = []
@@ -63,36 +62,23 @@ describe('Suivi du quotidien stocké', () => {
     expect((await lireSuivi(db)).repasHorsPlan).toEqual([])
   })
 
-  it('garde une Pesée par jour, la dernière saisie', async () => {
-    const db = await nouvelAppareil()
-    expect(await lirePesee(db, '2026-12-28')).toBeUndefined()
-    await enregistrerPesee(db, { jour: '2026-12-28', poidsKg: 71.5 })
-    await enregistrerPesee(db, { jour: '2026-12-28', poidsKg: 71.4 })
-    expect(await lirePesee(db, '2026-12-28')).toEqual({ jour: '2026-12-28', poidsKg: 71.4 })
-    expect(await lirePesee(db, '2026-12-29')).toBeUndefined()
-  })
-
   it('ignore les enregistrements illisibles', async () => {
     const db = await nouvelAppareil()
     await db.put(MAGASIN_REPAS_MANGES, { date: '2026-12-28', id: 'diner', moment: 'souper', plat: '', aliments: [] })
     await db.put(MAGASIN_REPAS_MANGES, { ...GOUTER, aliments: [{ nom: 'Skyr' }] })
     await db.put(MAGASIN_CUISSONS, { ...CUISSON, jour: 'lundi' })
-    await db.put(MAGASIN_PESEES, { jour: '2026-12-28', poidsKg: '71' })
     expect(await lireSuivi(db)).toEqual(VIDE)
-    expect(await lirePesee(db, '2026-12-28')).toBeUndefined()
   })
 
   it('est restauré à l’identique par un export puis un import', async () => {
     const source = await nouvelAppareil()
     await noterRepasMange(source, DINER, true)
     await noterCuisson(source, CUISSON, true)
-    await enregistrerPesee(source, { jour: '2026-12-28', poidsKg: 71.5 })
     const texte = serialiser(await exporter(source))
 
     const cible = await nouvelAppareil()
     await restaurer(cible, lireSauvegarde(texte, cible.version))
     expect(await lireSuivi(cible)).toEqual({ ...VIDE, manges: [DINER], cuissons: [CUISSON] })
-    expect(await lirePesee(cible, '2026-12-28')).toEqual({ jour: '2026-12-28', poidsKg: 71.5 })
   })
 
   it('s’ajoute à un appareil resté en v7 sans toucher à ses données', async () => {

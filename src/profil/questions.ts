@@ -207,6 +207,7 @@ export function question(id: IdQuestion): Question {
 export function verifierProfil(valeur: unknown): Profil | undefined {
   if (!estObjet(valeur)) return undefined
   if (typeof valeur.modifieLe !== 'string' || Number.isNaN(Date.parse(valeur.modifieLe))) return undefined
+  if (valeur.ajustementKcal !== undefined && !Number.isFinite(valeur.ajustementKcal)) return undefined
   if (!sansErreur(valeur as Reponses)) return undefined
   return valeur as unknown as Profil
 }

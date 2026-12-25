@@ -22,8 +22,9 @@ import { valeursParPortion, type QuantiteIngredient } from './recettes'
  * Batchs et des Formules de la semaine, arrondis à l'unité d'achat supérieure,
  * à TOLERANCE_UNITE près.
  *
- * Elle se recalcule depuis le Menu, figé, et le Profil : seuls les articles
- * cochés sont stockés (stockage/courses.ts).
+ * Elle se recalcule depuis le Menu, figé avec son Objectif nutritionnel, et les
+ * Formules préférées du Profil : seuls les articles cochés sont stockés
+ * (stockage/courses.ts). Un Bilan en milieu de semaine ne la change donc pas.
  *
  * Les Formules suivent la même semaine que les Repas principaux : goûters et
  * collations à partir du jour des courses, petits-déjeuners à partir du
@@ -131,8 +132,8 @@ export function conservationJours({ aCuisinerVite, rayon }: Ingredient): number 
 
 // ———————————————————— Formules ————————————————————
 
-function besoinsDesFormules({ dateCourses, jusquau, batchs }: MenuSemaine, profil: Profil): Besoin[] {
-  const objectif = calculerObjectifNutritionnel(profil)
+function besoinsDesFormules(menu: MenuSemaine, profil: Profil): Besoin[] {
+  const { dateCourses, jusquau, batchs, objectif = calculerObjectifNutritionnel(profil) } = menu
   const portions = batchs.map((batch) => ({ batch, valeurs: valeursParPortion(recetteDe(batch), batch.legumes) }))
   const moyenne = moyenneDesValeurs(portions.map((p) => p.valeurs))
   // Un repas que ce Menu ne couvre pas compte comme une portion moyenne : un

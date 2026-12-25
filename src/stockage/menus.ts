@@ -66,6 +66,11 @@ function estMenu(valeur: unknown): valeur is MenuSemaine {
     valeur.repasNonCouverts.every(estRepas) &&
     Array.isArray(valeur.refusees) &&
     typeof valeur.empreinte === 'string' &&
-    (valeur.valideLe === undefined || typeof valeur.valideLe === 'string')
+    (valeur.valideLe === undefined || typeof valeur.valideLe === 'string') &&
+    (valeur.objectif === undefined || estObjectif(valeur.objectif))
   )
+}
+
+function estObjectif(valeur: unknown): boolean {
+  return estObjet(valeur) && Number.isFinite(valeur.calories) && Number.isFinite(valeur.proteinesG)
 }

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, describe, expect, it } from 'vitest'
-import { contexteMenu, proposerMenu, type MenuSemaine } from '../alimentation/menu'
+import { contexteMenu, proposerMenu, validerMenu, type MenuSemaine } from '../alimentation/menu'
 import { profilExemple } from '../test/profil-exemple'
 import { ouvrirBase, type Base } from './base'
 import { enregistrerMenu, lireMenus, lireRepasHorsPlan } from './menus'
@@ -44,6 +44,17 @@ describe('Menus de la semaine stockés', () => {
     await enregistrerMenu(db, valide)
     await expect(enregistrerMenu(db, menu)).rejects.toThrow('déjà validé')
     expect(await lireMenus(db)).toEqual([valide])
+  })
+
+  it('garde l’Objectif nutritionnel du Menu validé, et lit les Menus validés avant qu’il existe', async () => {
+    const db = await nouvelAppareil()
+    const valide = validerMenu(proposition(), profilExemple(), new Date(VALIDE_LE))
+    expect(valide).toMatchObject({ valideLe: VALIDE_LE, objectif: { calories: 2800, proteinesG: 129 } })
+    const ancien = { ...proposition('2026-12-19'), valideLe: VALIDE_LE }
+    await enregistrerMenu(db, valide)
+    await enregistrerMenu(db, ancien)
+    await db.put(MAGASIN_MENUS, { ...proposition('2027-01-02'), objectif: { calories: '2800' } })
+    expect(await lireMenus(db)).toEqual([ancien, valide])
   })
 
   it('garde un Menu par jour des courses, du plus ancien au plus récent', async () => {

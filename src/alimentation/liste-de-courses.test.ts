@@ -19,6 +19,7 @@ import {
   menusPourLesCourses,
   proposerMenu,
   repasDeLaSemaine,
+  validerMenu,
   type BatchDuMenu,
   type MenuSemaine,
 } from './menu'
@@ -206,6 +207,16 @@ describe('Formules de la semaine', () => {
     }
     expect(formules(4)).toEqual(formules(1))
     expect(formules(4)[0]).toBeGreaterThan(0)
+  })
+
+  it('garde l’Objectif nutritionnel de la validation quand un Bilan le révise', () => {
+    const avant = profil(BANANE)
+    const apres = { ...avant, poidsKg: 73, ajustementKcal: 150 }
+    const proposition = menuDeTest([POULET_RIZ])
+    const valide = validerMenu(proposition, avant)
+    expect(listeDeCourses(valide, apres)).toEqual(listeDeCourses(valide, avant))
+    // Le Menu validé après le Bilan compte, lui, le nouvel objectif.
+    expect(listeDeCourses(validerMenu(proposition, apres), apres)).not.toEqual(listeDeCourses(valide, apres))
   })
 
   it('additionne ce que Batchs et Formules ont en commun', () => {
