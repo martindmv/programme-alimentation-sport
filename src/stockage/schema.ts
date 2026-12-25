@@ -14,6 +14,7 @@ export const MAGASIN_PROFIL = 'profil'
 export const MAGASIN_MENUS = 'menus'
 export const MAGASIN_REPAS_HORS_PLAN = 'repasHorsPlan'
 export const MAGASIN_ARTICLES_COCHES = 'articlesCoches'
+export const MAGASIN_SEANCES = 'seances'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -36,6 +37,10 @@ export const MIGRATIONS: readonly Migration[] = [
   // v5 : les articles cochés dans les Listes de courses, par jour des courses et ingrédient.
   (db) => {
     db.createObjectStore(MAGASIN_ARTICLES_COCHES, { keyPath: ['dateCourses', 'ingredient'] })
+  },
+  // v6 : les Séances suivies, en cours et terminées, par instant de début.
+  (db) => {
+    db.createObjectStore(MAGASIN_SEANCES, { keyPath: 'debut' })
   },
 ]
 

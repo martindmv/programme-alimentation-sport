@@ -171,6 +171,25 @@ p {
     calc(env(safe-area-inset-left) + var(--marge-ecran));
 }
 
+.entete .cote {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.lien-reglages {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(-1 * var(--e-2));
+}
+
+.lien-reglages[aria-current='page'] {
+  color: var(--encre-douce);
+  text-decoration: none;
+}
+
 /* ———————————————————— Navigation ———————————————————— */
 
 .navigation {
@@ -1425,7 +1444,8 @@ button.bascule[aria-pressed='true'] {
 }
 
 /* Reste visible au-dessus de la navigation, où que l'on soit dans la liste. */
-.courses .echec-coche {
+.courses .echec-coche,
+.seance .echec-ecriture {
   position: sticky;
   bottom: calc(env(safe-area-inset-bottom) + 72px);
   padding: var(--e-3) var(--e-4);
@@ -1437,6 +1457,315 @@ a {
   color: var(--basilic);
   font-weight: 600;
   text-underline-offset: 4px;
+}
+
+/* ———————————————————— Séance ———————————————————— */
+
+.seance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-6);
+  max-width: var(--largeur-texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.seance p {
+  margin: var(--e-1) 0 0;
+}
+
+.avant-seance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-5);
+}
+
+.exercices-prevus,
+.exercices,
+.series-faites,
+.variantes,
+.historique ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.exercices-prevus {
+  border-top: 1px solid var(--filet);
+}
+
+.exercices-prevus li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--e-4);
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.exercices-prevus .nom,
+.exercices-prevus .charge,
+.historique .nom,
+.variantes .nom {
+  font-weight: 650;
+}
+
+.exercices-prevus .volume {
+  grid-column: 1 / -1;
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+}
+
+.echauffement ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.echauffement li + li {
+  margin-top: var(--e-2);
+}
+
+.echauffement summary,
+.historique summary {
+  min-height: 44px;
+  padding: var(--e-2) 0;
+  cursor: pointer;
+}
+
+.echauffement summary {
+  font-family: var(--police-titre);
+  font-weight: 650;
+}
+
+.exercices > li {
+  border-top: 1px solid var(--filet);
+}
+
+.exercices > li:last-child {
+  border-bottom: 1px solid var(--filet);
+}
+
+button.entete-exercice {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-3) 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--encre);
+  text-align: left;
+}
+
+button.entete-exercice:hover:not(:disabled) {
+  background: transparent;
+  color: var(--basilic-fonce);
+}
+
+.entete-exercice[aria-expanded='true'] .nom {
+  font-size: var(--taille-l);
+}
+
+.entete-exercice .avancee {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  color: var(--encre-douce);
+  font-family: var(--police-texte);
+  font-size: var(--taille-s);
+  font-weight: 600;
+}
+
+.entete-exercice .avancee.complet {
+  color: var(--basilic);
+}
+
+.entete-exercice svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.exercice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding-bottom: var(--e-5);
+}
+
+.exercice p {
+  margin: 0;
+}
+
+.exercice .explication summary,
+.exercice .lien-video {
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+.exercice .lien-video {
+  display: inline-block;
+}
+
+.series-faites li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-2) 0;
+  border-top: 1px solid var(--filet);
+}
+
+.series-faites span {
+  color: var(--encre-douce);
+}
+
+.saisie-serie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  border-radius: var(--rayon-bouton);
+  background: var(--pois-chiche);
+}
+
+.saisie-serie h4 {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: var(--taille-m);
+  font-weight: 650;
+}
+
+.saisie-serie .champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--e-4);
+}
+
+.saisie-serie .champ .saisie input {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--police-titre);
+  font-size: var(--taille-l);
+  font-weight: 600;
+}
+
+.exercice .action-exercice,
+.fin-seance > button.discret {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--e-1));
+}
+
+.variantes button {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--e-2) 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--encre);
+  text-align: left;
+}
+
+.variantes button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--basilic-fonce);
+}
+
+.variantes li + li {
+  border-top: 1px solid var(--filet);
+}
+
+.variantes .precision,
+.historique .precision {
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+  font-weight: 400;
+}
+
+.seance .echec-ecriture {
+  z-index: 2; /* par-dessus le minuteur */
+}
+
+.fin-seance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.fin-seance p {
+  margin: 0;
+}
+
+.repos {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-bouton);
+  background: var(--blanc);
+}
+
+.repos p {
+  margin: 0 auto 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-2);
+  font-weight: 650;
+}
+
+.repos strong {
+  font-family: var(--police-titre);
+  font-size: var(--taille-xl);
+  line-height: 1;
+}
+
+.repos button {
+  padding: 12px 14px;
+}
+
+.historique {
+  padding-top: var(--e-6);
+  border-top: 1px solid var(--filet);
+}
+
+.historique li + li {
+  border-top: 1px solid var(--filet);
+}
+
+.historique summary .precision {
+  display: block;
+}
+
+.historique dl {
+  margin: 0 0 var(--e-3);
+  font-size: var(--taille-s);
+}
+
+.historique dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-1) 0;
+}
+
+.historique dt {
+  color: var(--encre-douce);
+}
+
+.historique dt::first-letter {
+  text-transform: uppercase;
+}
+
+.historique dd {
+  margin: 0;
+  text-align: right;
 }
 
 /* ———————————————————— Vitrine (développement) ———————————————————— */
@@ -1571,6 +1900,10 @@ a {
     top: var(--e-6);
     padding-left: var(--e-6);
     border-left: 1px solid var(--filet);
+  }
+
+  .repos {
+    bottom: var(--e-4);
   }
 
   .repas.prochain .bouton-mange:not(.compact) {

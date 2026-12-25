@@ -156,6 +156,14 @@ const MODELES = {
 /** L'identifiant d'une Séance de la Rotation, retenu par l'historique : ne jamais le changer. */
 export type IdSeance = keyof typeof MODELES
 
+export function estIdSeance(id: string): id is IdSeance {
+  return Object.hasOwn(MODELES, id)
+}
+
+export function nomSeance(id: IdSeance): string {
+  return MODELES[id].nom
+}
+
 /** Les Séances de chaque Rotation, dans l'ordre. */
 export const MODELES_ROTATION: Readonly<Record<SeancesParSemaine, readonly IdSeance[]>> = {
   2: ['full-body-a', 'full-body-b'],

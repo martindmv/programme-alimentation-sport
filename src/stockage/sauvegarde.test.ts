@@ -22,7 +22,7 @@ const MIGRATIONS_TEST: Migration[] = [
   ...MIGRATIONS,
   (db) => {
     db.createObjectStore('pesees', { keyPath: 'date' })
-    const seances = db.createObjectStore('seances', { keyPath: 'id', autoIncrement: true })
+    const seances = db.createObjectStore('seancesTest', { keyPath: 'id', autoIncrement: true })
     seances.createIndex('parDate', 'date')
   },
 ]
@@ -44,8 +44,8 @@ async function ouvrir(migrations: readonly Migration[] = MIGRATIONS_TEST): Promi
 async function remplir(db: Base): Promise<void> {
   await db.put('pesees', { date: '2026-12-12', kg: 71.4 })
   await db.put('pesees', { date: '2026-12-13', kg: 71.1 })
-  await db.add('seances', { date: '2026-12-12', nom: 'Full body A', series: [{ exercice: 'Squat', charges: [60, 60, 62.5] }] })
-  await db.add('seances', { date: '2026-12-14', nom: 'Full body B', series: [] })
+  await db.add('seancesTest', { date: '2026-12-12', nom: 'Full body A', series: [{ exercice: 'Squat', charges: [60, 60, 62.5] }] })
+  await db.add('seancesTest', { date: '2026-12-14', nom: 'Full body B', series: [] })
   await enregistrerProfil(db, profilExemple())
   await noterDernierExport(db, '2026-12-01T08:00:00.000Z')
 }
@@ -53,8 +53,8 @@ async function remplir(db: Base): Promise<void> {
 async function contenu(db: Base) {
   return {
     pesees: await db.getAll('pesees'),
-    seances: await db.getAll('seances'),
-    seancesParDate: await db.getAllFromIndex('seances', 'parDate'),
+    seances: await db.getAll('seancesTest'),
+    seancesParDate: await db.getAllFromIndex('seancesTest', 'parDate'),
     profil: await lireProfil(db),
     reglages: await db.getAllKeys(MAGASIN_REGLAGES),
   }
@@ -91,7 +91,7 @@ describe('export puis import', () => {
     nouvelAppareil()
     const cible = await ouvrir()
     await restaurer(cible, sauvegarde)
-    const id = await cible.add('seances', { date: '2026-12-16', nom: 'Full body A', series: [] })
+    const id = await cible.add('seancesTest', { date: '2026-12-16', nom: 'Full body A', series: [] })
 
     expect(id).toBe(3)
   })
@@ -206,7 +206,7 @@ describe('ouverture de la base', () => {
 
     const v2 = await ouvrir()
     expect(v2.version).toBe(VERSION_TEST)
-    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'menus', 'pesees', 'profil', 'reglages', 'repasHorsPlan', 'seances'])
+    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'menus', 'pesees', 'profil', 'reglages', 'repasHorsPlan', 'seances', 'seancesTest'])
     expect(await lireDernierExport(v2)).toBe('2026-12-01T08:00:00.000Z')
   })
 })
