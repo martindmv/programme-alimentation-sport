@@ -10,6 +10,7 @@ import { Courses } from './ecrans/courses'
 import { Menu } from './ecrans/menu'
 import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
+import { Seance } from './ecrans/seance'
 import { AujourdhuiExemple, Vitrine } from './ecrans/vitrine'
 import { formaterJour } from './format'
 import { reponsesInitiales, type Profil } from './profil/profil'
@@ -18,6 +19,7 @@ import { enregistrerProfil, lireProfil } from './stockage/profil'
 
 const ECRANS = {
   aujourdhui: { titre: 'Aujourd’hui', chemin: '#/' },
+  seance: { titre: 'Séance', chemin: '#/seance' },
   menu: { titre: 'Menu', chemin: '#/menu' },
   courses: { titre: 'Courses', chemin: '#/courses' },
   reglages: { titre: 'Réglages', chemin: '#/reglages' },
@@ -39,7 +41,10 @@ const RENDUS_DEV = import.meta.env.DEV
     }
   : undefined
 
-const LIENS = (Object.keys(ECRANS) as (keyof typeof ECRANS)[]).map((cle) => ({ cle, ...ECRANS[cle] }))
+const CLES = Object.keys(ECRANS) as (keyof typeof ECRANS)[]
+
+/** Les onglets ; les Réglages, plus rarement ouverts, sont dans l'en-tête. */
+const LIENS = CLES.filter((cle) => cle !== 'reglages').map((cle) => ({ cle, ...ECRANS[cle] }))
 
 // Navigation par ancre (#/…) : aucune configuration serveur, et GitHub Pages
 // sert toujours index.html.
@@ -48,7 +53,7 @@ function ecranCourant(): Ecran {
     if (location.hash === ECRANS_DEV.vitrine.chemin) return 'vitrine'
     if (location.hash === ECRANS_DEV.exemple.chemin) return 'exemple'
   }
-  return LIENS.find((l) => l.chemin === location.hash)?.cle ?? 'aujourdhui'
+  return CLES.find((cle) => ECRANS[cle].chemin === location.hash) ?? 'aujourdhui'
 }
 
 export function App() {
@@ -110,10 +115,13 @@ export function App() {
       titre={titre}
       sousTitre={duJour ? formaterJour(new Date()) : undefined}
       enLigne={enLigne}
+      reglages={ecran === 'reglages' ? 'ouverts' : 'fermes'}
       navigation={<Navigation liens={LIENS} courant={ecran === 'exemple' ? 'aujourdhui' : ecran} />}
     >
       {ecran === 'reglages' ? (
         <Reglages profil={profil} onProfilEnregistre={setProfil} onDonneesRestaurees={recharger} />
+      ) : ecran === 'seance' ? (
+        <Seance profil={profil} />
       ) : ecran === 'menu' ? (
         <Menu profil={profil} />
       ) : ecran === 'courses' ? (
@@ -133,12 +141,15 @@ function Coque({
   titre,
   sousTitre,
   enLigne,
+  reglages,
   navigation,
   children,
 }: {
   titre: string
   sousTitre?: string
   enLigne: boolean
+  /** Le lien vers les Réglages ; absent tant qu'il n'y a pas de Profil. */
+  reglages?: 'ouverts' | 'fermes'
   navigation?: ComponentChildren
   children: ComponentChildren
 }) {
@@ -149,7 +160,18 @@ function Coque({
           <h1>{titre}</h1>
           {sousTitre && <p class="sous-titre">{sousTitre}</p>}
         </div>
-        {!enLigne && <span class="pastille-etat">Hors-ligne</span>}
+        <div class="cote">
+          {!enLigne && <span class="pastille-etat">Hors-ligne</span>}
+          {reglages && (
+            <a
+              class="lien-reglages"
+              href={ECRANS.reglages.chemin}
+              aria-current={reglages === 'ouverts' ? 'page' : undefined}
+            >
+              {ECRANS.reglages.titre}
+            </a>
+          )}
+        </div>
       </header>
       <BandeauMiseAJour />
       <main class="contenu">{children}</main>

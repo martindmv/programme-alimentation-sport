@@ -32,6 +32,14 @@ Les ingrédients (`src/alimentation/catalogue-ingredients.ts`) et les Recettes (
 
 La bibliothèque d'exercices (`src/entrainement/catalogue-exercices.ts`) et les modèles de Séances (`src/entrainement/rotation.ts`) s'écrivent à la main. Au sein d'un mouvement, l'ordre du catalogue est celui de préférence : ajouter un exercice à la fin de son mouvement, et ne jamais changer un identifiant publié. Les tests vérifient chaque combinaison nombre de Séances × Lieu d'entraînement : exercices faisables, environ 60 minutes, un remplaçant pour chaque exercice.
 
+### Séances et progression
+
+Les Séances suivies (`src/entrainement/deroule.ts`) sont la seule donnée stockée : objectifs, stagnation et Décharge se recalculent depuis leur historique, sans jamais compter les Séances de Décharge comme une progression.
+
+- **Charge réglable** (barre, machine, poulie, haltères, sac à dos) : haut de la fourchette atteint à toutes les séries, la charge monte de 2,5 kg (haut du corps) ou 5 kg (bas du corps).
+- **Sans charge réglable** (poids du corps, élastique, bouteilles) : la fourchette monte de 2 répétitions, jusqu'à 20 (polyarticulaire) ou 25 (isolation) ; ensuite, l'app conseille un exercice plus dur.
+- **Décharge** (`src/entrainement/decharge.ts`) : après 7 semaines d'entraînement ou 3 Séances de stagnation sur un exercice. Pendant 7 jours, une série de moins, 90 % de la charge et le bas de la fourchette. Deux semaines sans Séance remettent le compte à zéro.
+
 ### Stockage
 
 Tout est stocké dans IndexedDB, sur l'appareil (ADR 0001). Pour ajouter des données persistées, ajouter une migration en fin de liste dans `src/stockage/schema.ts` : l'export et l'import JSON (Réglages → Sauvegarde) couvrent automatiquement tous les magasins. Les valeurs stockées doivent survivre à un aller-retour JSON (dates en chaînes ISO).

@@ -1125,3 +1125,7 @@ const CATALOGUE = {
 export type IdExercice = keyof typeof CATALOGUE
 
 export const EXERCICES: Readonly<Record<IdExercice, Exercice>> = CATALOGUE
+
+export function estIdExercice(id: string): id is IdExercice {
+  return Object.hasOwn(EXERCICES, id)
+}
