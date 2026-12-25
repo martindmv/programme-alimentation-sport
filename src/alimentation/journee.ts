@@ -122,11 +122,16 @@ function repasDeFormule(formule: FormuleDuJour, id: string): RepasDuJour {
     moment: formule.moment,
     plat: formule.formule.nom,
     ...(precisions.length > 0 && { precision: precisions.join(', ') }),
-    aliments: formule.aliments.map((a) => ({
-      nom: INGREDIENTS[a.ingredient].nom,
-      quantite: libelleQuantite(a.quantite, a.mesure),
-      kcal: Math.round(a.valeurs.kcal),
-    })),
+    aliments: alimentsDeFormule(formule),
     mange: false,
   }
+}
+
+/** Les aliments d'une Formule à leurs quantités du jour, Complément protéiné compris. */
+export function alimentsDeFormule(formule: FormuleDuJour): AlimentServi[] {
+  return formule.aliments.map((a) => ({
+    nom: INGREDIENTS[a.ingredient].nom,
+    quantite: libelleQuantite(a.quantite, a.mesure),
+    kcal: Math.round(a.valeurs.kcal),
+  }))
 }

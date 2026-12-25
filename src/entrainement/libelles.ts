@@ -1,6 +1,8 @@
-import { formaterNombre } from '../format'
+import { joursEntre, versDate, type JourIso } from '../dates'
+import { formaterJour, formaterJourCourt, formaterNombre } from '../format'
 import { EXERCICES, type IdExercice } from './catalogue-exercices'
 import type { SerieFaite } from './deroule'
+import type { SportDeclare } from './jours-suggeres'
 import type { ObjectifExercice } from './progression'
 
 /** « 42,5 kg » */
@@ -34,4 +36,15 @@ export function libelleVolume(id: IdExercice, series: number, { reps }: Objectif
 /** « 2:05 » */
 export function libelleDuree(secondes: number): string {
   return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`
+}
+
+/** « aujourd’hui », « demain », puis « samedi 26 décembre » */
+export function libelleJour(jour: JourIso, aujourdhui: JourIso, formater = formaterJour): string {
+  const dans = joursEntre(aujourdhui, jour)
+  return dans === 0 ? 'aujourd’hui' : dans === 1 ? 'demain' : formater(versDate(jour))
+}
+
+/** « foot aujourd’hui et tennis mercredi 30 » */
+export function libelleSports(sports: readonly SportDeclare[], aujourdhui: JourIso): string {
+  return new Intl.ListFormat('fr-FR').format(sports.map((s) => `${s.sport} ${libelleJour(s.jour, aujourdhui, formaterJourCourt)}`))
 }

@@ -15,6 +15,7 @@ export const MAGASIN_MENUS = 'menus'
 export const MAGASIN_REPAS_HORS_PLAN = 'repasHorsPlan'
 export const MAGASIN_ARTICLES_COCHES = 'articlesCoches'
 export const MAGASIN_SEANCES = 'seances'
+export const MAGASIN_SPORTS_DECLARES = 'sportsDeclares'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -41,6 +42,10 @@ export const MIGRATIONS: readonly Migration[] = [
   // v6 : les Séances suivies, en cours et terminées, par instant de début.
   (db) => {
     db.createObjectStore(MAGASIN_SEANCES, { keyPath: 'debut' })
+  },
+  // v7 : les Sports annexes déclarés, par jour et nom du sport.
+  (db) => {
+    db.createObjectStore(MAGASIN_SPORTS_DECLARES, { keyPath: ['jour', 'sport'] })
   },
 ]
 

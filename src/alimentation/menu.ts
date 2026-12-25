@@ -235,6 +235,25 @@ function candidates(contexte: ContexteMenu): Candidate[] {
     .map((r) => versCandidate(r, contexte))
 }
 
+/** Le nombre de jours, après la cuisson, où une portion peut encore se manger. */
+function gardeFrigoJours(recette: Recette): number {
+  return Math.min(FRIGO_MAX_JOURS, recette.conservationFrigoJours)
+}
+
+/**
+ * Un Batch de ce Menu peut-il se cuisiner la veille de sa Date limite de
+ * cuisson ? Oui si les courses sont faites et que la dernière portion tient
+ * jusqu'à son repas.
+ */
+export function peutSeCuisinerLaVeille(
+  { recette: id, repas, dateLimiteCuisson }: BatchDuMenu,
+  { dateCourses }: Pick<MenuSemaine, 'dateCourses'>,
+): boolean {
+  const recette = trouverRecette(id, RECETTES)
+  const veille = ajouterJours(dateLimiteCuisson, -1)
+  return recette !== undefined && veille >= dateCourses && joursEntre(veille, repas.at(-1)!.date) <= gardeFrigoJours(recette)
+}
+
 /**
  * Le dernier jour où cuisiner pour ces repas : la veille d'un déjeuner (on
  * l'emporte), le jour même d'un dîner. Le premier Batch se cuisine le jour des
@@ -247,8 +266,7 @@ function dateLimiteCuisson(
   premier: boolean,
   dateCourses: JourIso,
 ): JourIso | undefined {
-  const garde = Math.min(FRIGO_MAX_JOURS, recette.conservationFrigoJours)
-  const tient = (cuisson: JourIso) => joursEntre(cuisson, repas.at(-1)!.date) <= garde
+  const tient = (cuisson: JourIso) => joursEntre(cuisson, repas.at(-1)!.date) <= gardeFrigoJours(recette)
   if (premier && tient(dateCourses)) return dateCourses
   const debut = repas[0]!
   const auPlusTard = debut.moment === 'dejeuner' ? ajouterJours(debut.date, -1) : debut.date
