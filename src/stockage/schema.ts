@@ -19,6 +19,7 @@ export const MAGASIN_SPORTS_DECLARES = 'sportsDeclares'
 export const MAGASIN_REPAS_MANGES = 'repasManges'
 export const MAGASIN_CUISSONS = 'cuissons'
 export const MAGASIN_PESEES = 'pesees'
+export const MAGASIN_BILANS = 'bilans'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -55,6 +56,10 @@ export const MIGRATIONS: readonly Migration[] = [
     db.createObjectStore(MAGASIN_REPAS_MANGES, { keyPath: ['date', 'id'] })
     db.createObjectStore(MAGASIN_CUISSONS, { keyPath: ['dateCourses', 'recette'] })
     db.createObjectStore(MAGASIN_PESEES, { keyPath: 'jour' })
+  },
+  // v9 : les Bilans faits, par jour.
+  (db) => {
+    db.createObjectStore(MAGASIN_BILANS, { keyPath: 'jour' })
   },
 ]
 

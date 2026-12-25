@@ -67,6 +67,12 @@ describe('Repas du jour', () => {
     expect(Math.abs(perdues - kcalRepas(repas(avant, 'diner')))).toBeLessThan(5)
   })
 
+  it('suit l’ajustement des Bilans', () => {
+    const revise = { ...profil, ajustementKcal: 150 }
+    const apres = journeeDuJour({ profil: revise, menus: [MENU], suivi: RIEN, sports: [], jour: DIM })
+    expect(apres.cibleKcal! - journee(DIM).cibleKcal!).toBe(150)
+  })
+
   it('ne propose pas de cocher un repas sans portion', () => {
     const suivi = { ...RIEN, repasHorsPlan: [midi(DIM)] }
     const petitDej = versRepasMange(journee(DIM, suivi).repas[0]!, DIM)

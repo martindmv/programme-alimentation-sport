@@ -5,6 +5,7 @@ import { INGREDIENTS, type IdIngredient } from './catalogue-ingredients'
 import { estRecetteExclue, ingredientsLimites, legumesPossibles } from './correspondance'
 import { estDeSaison, type Mois } from './ingredients'
 import type { MomentRepas } from './journee'
+import { calculerObjectifNutritionnel, type DonneesObjectif, type ObjectifNutritionnel } from './objectif'
 import { BATCH_MIN, aProduitFrais, type Recette } from './recettes'
 
 /**
@@ -94,6 +95,18 @@ export interface MenuSemaine {
   empreinte: string
   /** Date et heure de la validation, en ISO 8601. */
   valideLe?: string
+  /**
+   * L'Objectif nutritionnel au moment de la validation : la Liste de courses le
+   * garde, même si un Bilan le révise ensuite. Absent d'une proposition, et des
+   * Menus validés avant l'arrivée des Bilans.
+   */
+  objectif?: Pick<ObjectifNutritionnel, 'calories' | 'proteinesG'>
+}
+
+/** Le Menu validé, figé avec l'Objectif nutritionnel du moment. */
+export function validerMenu(menu: MenuSemaine, profil: DonneesObjectif, maintenant: Date = new Date()): MenuSemaine {
+  const { calories, proteinesG } = calculerObjectifNutritionnel(profil)
+  return { ...menu, valideLe: maintenant.toISOString(), objectif: { calories, proteinesG } }
 }
 
 type PreferencesMenu = Pick<

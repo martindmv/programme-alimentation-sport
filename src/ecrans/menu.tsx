@@ -23,6 +23,7 @@ import {
   proposerMenu,
   remplacerBatch,
   repasDeLaSemaine,
+  validerMenu,
   type BatchDuMenu,
   type ContexteMenu,
   type MenuSemaine,
@@ -148,7 +149,7 @@ export function Menu({ profil }: { profil: Profil }) {
 
   // La validation est définitive : elle ne s'affiche qu'une fois enregistrée.
   const valider = async () => {
-    const valide: MenuSemaine = { ...menu, valideLe: new Date().toISOString() }
+    const valide = validerMenu(menu, profil)
     if (await ecrire(async () => enregistrerMenu(await baseApp(), valide))) {
       setDonnees(remplacerMenu(donnees, valide))
       scrollTo({ top: 0 })

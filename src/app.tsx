@@ -11,6 +11,7 @@ import { Menu } from './ecrans/menu'
 import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
 import { Seance } from './ecrans/seance'
+import { Suivi } from './ecrans/suivi'
 import { AujourdhuiExemple, Vitrine } from './ecrans/vitrine'
 import { versDate, versJour, type JourIso } from './dates'
 import { useRepriseUnAutreJour } from './ecrans/reprise'
@@ -24,6 +25,7 @@ const ECRANS = {
   seance: { titre: 'Séance', chemin: '#/seance' },
   menu: { titre: 'Menu', chemin: '#/menu' },
   courses: { titre: 'Courses', chemin: '#/courses' },
+  suivi: { titre: 'Suivi', chemin: '#/suivi' },
   reglages: { titre: 'Réglages', chemin: '#/reglages' },
 } as const
 
@@ -129,12 +131,14 @@ export function App() {
         <Menu profil={profil} />
       ) : ecran === 'courses' ? (
         <Courses profil={profil} />
+      ) : ecran === 'suivi' ? (
+        <Suivi profil={profil} onProfil={setProfil} />
       ) : RENDUS_DEV && ecran === 'vitrine' ? (
         RENDUS_DEV.vitrine()
       ) : RENDUS_DEV && ecran === 'exemple' ? (
         RENDUS_DEV.exemple(profil)
       ) : (
-        <Aujourdhui profil={profil} />
+        <Aujourdhui profil={profil} onProfil={setProfil} />
       )}
     </Coque>
   )

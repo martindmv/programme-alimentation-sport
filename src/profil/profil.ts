@@ -96,7 +96,13 @@ export interface Profil {
   congelateur: boolean
   /** Identifiants de Formules du catalogue (alimentation/formules.ts). */
   formulesPreferees: string[]
-  /** Date et heure de la dernière modification, en ISO 8601. */
+  /**
+   * Ce que les Bilans ont ajouté ou retiré à l'Objectif nutritionnel, en kcal
+   * par jour ; absent avant le premier ajustement. Ce n'est pas une réponse :
+   * rejouer le Questionnaire initial le garde.
+   */
+  ajustementKcal?: number
+  /** Date et heure de la dernière modification par l'utilisateur, en ISO 8601 ; un Bilan n'y touche pas. */
   modifieLe: string
 }
 

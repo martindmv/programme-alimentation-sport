@@ -81,6 +81,7 @@ describe('Objectif nutritionnel sur des profils de référence', () => {
         facteurPlafonne: false,
         depenseJournaliere: 2499,
         surplusKcal: 300,
+        ajustementKcal: 0,
         priseViseeG: { min: 180, max: 360 },
       },
     })
@@ -120,6 +121,16 @@ describe('Surplus', () => {
     const objectif = calculerObjectifNutritionnel(homme, { surplusKcal: -2000 })
     expect(objectif.calories).toBe(500)
     expect(objectif.glucidesG).toBe(0)
+  })
+})
+
+describe('Ajustement des Bilans', () => {
+  it('s’ajoute au surplus, et les glucides suivent seuls', () => {
+    const avant = calculerObjectifNutritionnel(homme)
+    const plus = calculerObjectifNutritionnel({ ...homme, ajustementKcal: 150 })
+    expect(plus).toMatchObject({ calories: 2950, proteinesG: avant.proteinesG, lipidesMinG: avant.lipidesMinG })
+    expect(plus.detail).toMatchObject({ surplusKcal: 300, ajustementKcal: 150 })
+    expect(calculerObjectifNutritionnel({ ...homme, ajustementKcal: -300 }).calories).toBe(2500)
   })
 })
 

@@ -95,7 +95,7 @@ L'ensemble des Batchs proposés le jour des courses pour couvrir la semaine, mod
 _Avoid_: Planning repas, meal plan
 
 **Liste de courses**:
-Ce qu'il faut acheter pour un Menu de la semaine validé : les ingrédients de ses Batchs et des Formules de la semaine, en unités d'achat, par rayon. On y coche les articles au fil des courses.
+Ce qu'il faut acheter pour un Menu de la semaine validé : les ingrédients de ses Batchs et des Formules de la semaine, en unités d'achat, par rayon. Elle garde l'Objectif nutritionnel du jour de la validation. On y coche les articles au fil des courses.
 _Avoid_: Panier, shopping list, liste d'achats
 
 **Produit de placard**:
@@ -125,11 +125,11 @@ Une mesure du poids, prise le matin.
 _Avoid_: Poids du jour
 
 **Poids tendance**:
-La moyenne glissante des Pesées sur 7 jours ; c'est elle, et non une Pesée isolée, qui juge la progression.
+La moyenne glissante des Pesées sur 7 jours, à partir de 3 Pesées ; c'est elle, et non une Pesée isolée, qui juge la progression.
 _Avoid_: Poids moyen, poids lissé
 
 **Bilan**:
-La révision automatique, toutes les 2 semaines, de l'Objectif nutritionnel selon l'évolution du Poids tendance.
+La révision automatique, toutes les 2 semaines, de l'Objectif nutritionnel selon l'évolution du Poids tendance, qui devient alors le poids du Profil. Il est reporté tant que 7 jours ne comptent pas 3 Pesées ; le premier part du Poids tendance de la première semaine de Pesées.
 _Avoid_: Check-in, ajustement
 
 **Mensurations**:
