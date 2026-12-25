@@ -1,12 +1,12 @@
 import { ajouterJours, versDate, type JourIso } from '../dates'
 import type { SportDeclare } from '../entrainement/jours-suggeres'
 import type { Profil } from '../profil/profil'
-import { RECETTES } from './base-recettes'
 import { planifierFormules, type FormuleDuJour } from './formules-du-jour'
-import { additionnerValeurs, type ValeursNutritionnelles } from './ingredients'
-import { peutSeCuisinerLaVeille, type BatchDuMenu, type MenuSemaine } from './menu'
+import { recetteDuBatch, repasDeReference, type BatchSuivi, type Suivi } from './glissement'
+import { additionnerValeurs } from './ingredients'
+import { peutSeCuisinerLaVeille, type MenuSemaine } from './menu'
 import { calculerObjectifNutritionnel } from './objectif'
-import { valeursParPortion, type Recette } from './recettes'
+import type { Recette } from './recettes'
 
 /**
  * Ce qu'un Sport annexe déclaré change côté alimentation : une collation en
@@ -26,36 +26,27 @@ export function nomsDesSports(sports: readonly SportDeclare[]): string {
 export function collationDeSport({
   profil,
   menus,
+  suivi,
   sports,
   jour,
 }: {
   profil: Profil
   menus: readonly MenuSemaine[]
+  suivi: Suivi
   sports: readonly SportDeclare[]
   jour: JourIso
 }): FormuleDuJour | undefined {
   const duJour = sports.filter((s) => s.jour === jour)
-  const repasPrincipaux = valeursDesRepasPrincipaux(menus, jour)
-  if (duJour.length === 0 || !repasPrincipaux) return undefined
+  if (duJour.length === 0) return undefined
+  const { dejeuner, diner } = repasDeReference(menus, suivi, jour)
+  if (!dejeuner.portion || !diner.portion) return undefined
   return planifierFormules({
     objectif: calculerObjectifNutritionnel(profil),
-    repasPrincipaux,
+    repasPrincipaux: additionnerValeurs(dejeuner.valeurs, diner.valeurs),
     formulesPreferees: profil.formulesPreferees,
     date: versDate(jour),
     sportAnnexe: nomsDesSports(duJour),
   }).formules.find((f) => f.sportAnnexe !== undefined)
-}
-
-/** Ce qu'apportent le déjeuner et le dîner de ce jour ; undefined si l'un des deux n'est pas une portion d'un Menu validé. */
-function valeursDesRepasPrincipaux(menus: readonly MenuSemaine[], jour: JourIso): ValeursNutritionnelles | undefined {
-  const batchs = menus.filter((m) => m.valideLe !== undefined).flatMap((m) => m.batchs)
-  const portion = (moment: 'dejeuner' | 'diner') => {
-    const batch = batchs.find((b) => b.repas.some((r) => r.date === jour && r.moment === moment))
-    return batch && valeursParPortion(recetteDe(batch), batch.legumes)
-  }
-  const dejeuner = portion('dejeuner')
-  const diner = portion('diner')
-  return dejeuner && diner && additionnerValeurs(dejeuner, diner)
 }
 
 export interface CuissonUnJourDeSport {
@@ -66,21 +57,22 @@ export interface CuissonUnJourDeSport {
 
 /**
  * Le conflit entre la Date limite de cuisson d'un Batch et un Sport annexe du
- * même jour ; undefined s'il n'y en a pas. La veille n'est conseillée que si
- * elle n'est pas passée, n'a pas elle-même de Sport annexe, et que les portions
- * se gardent assez longtemps.
+ * même jour ; undefined s'il n'y en a pas, ou si le Batch est déjà cuisiné. La
+ * veille n'est conseillée que si elle n'est pas passée, n'a pas elle-même de
+ * Sport annexe, et que les portions se gardent assez longtemps.
  */
 export function cuissonUnJourDeSport(
-  batch: BatchDuMenu,
+  batch: BatchSuivi,
   menu: MenuSemaine,
   sports: readonly SportDeclare[],
   aujourdhui: JourIso,
 ): CuissonUnJourDeSport | undefined {
   const jour = batch.dateLimiteCuisson
+  if (batch.cuisineLe !== undefined || batch.repas.length === 0) return undefined
   if (jour < aujourdhui || !sports.some((s) => s.jour === jour)) return undefined
   const veille = ajouterJours(jour, -1)
   return {
-    recette: recetteDe(batch),
+    recette: recetteDuBatch(batch),
     laVeille: veille >= aujourdhui && !sports.some((s) => s.jour === veille) && peutSeCuisinerLaVeille(batch, menu),
   }
 }
@@ -101,8 +93,4 @@ export function cuissonsDuJour(
 /** Que faire d'un Batch à cuisiner un jour de Sport annexe. */
 export function conseilCuisson(laVeille: boolean): string {
   return laVeille ? 'Cuisinez plutôt la veille.' : 'Prévoyez de cuisiner avant ou après le sport.'
-}
-
-function recetteDe(batch: BatchDuMenu): Recette {
-  return RECETTES.find((r) => r.id === batch.recette)!
 }

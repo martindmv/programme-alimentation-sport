@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
+import type { Suivi } from '../alimentation/glissement'
 import type { MenuSemaine } from '../alimentation/menu'
 import { Bouton } from '../composants/bouton'
 import { Chargement, Erreur } from '../composants/etats'
@@ -16,6 +17,7 @@ import { baseApp } from '../stockage/base-app'
 import { lireMenus } from '../stockage/menus'
 import { enregistrerSeance, lireSeances, supprimerSeance } from '../stockage/seances'
 import { declarerSport, lireSportsDeclares } from '../stockage/sports'
+import { lireSuivi } from '../stockage/suivi'
 import { ExplicationDecharge } from './explication-decharge'
 import { HistoriqueCharges } from './historique-charges'
 import { useRepriseUnAutreJour } from './reprise'
@@ -28,6 +30,7 @@ interface Donnees {
   /** Les Sports annexes déclarés, dans l'ordre des jours. */
   sports: readonly SportDeclare[]
   menus: readonly MenuSemaine[]
+  suivi: Suivi
 }
 
 export function Seance({ profil }: { profil: Profil }) {
@@ -41,8 +44,13 @@ export function Seance({ profil }: { profil: Profil }) {
     setErreurLecture(false)
     try {
       const db = await baseApp()
-      const [seances, sports, menus] = await Promise.all([lireSeances(db), lireSportsDeclares(db), lireMenus(db)])
-      setDonnees({ aujourdhui: versJour(new Date()), seances, sports, menus })
+      const [seances, sports, menus, suivi] = await Promise.all([
+        lireSeances(db),
+        lireSportsDeclares(db),
+        lireMenus(db),
+        lireSuivi(db),
+      ])
+      setDonnees({ aujourdhui: versJour(new Date()), seances, sports, menus, suivi })
     } catch (e) {
       console.error(e)
       setErreurLecture(true)
@@ -106,7 +114,7 @@ export function Seance({ profil }: { profil: Profil }) {
       },
     )
 
-  const { aujourdhui, seances, sports, menus } = donnees
+  const { aujourdhui, seances, sports, menus, suivi } = donnees
   const faites = seancesFaites(seances)
   const enCours = seanceEnCours(seances)
   const suggestions = suggererJours({ profil, faites, sports, aujourdhui })
@@ -147,6 +155,7 @@ export function Seance({ profil }: { profil: Profil }) {
             profil={profil}
             sports={sports}
             menus={menus}
+            suivi={suivi}
             prochaine={prochaine}
             aujourdhui={aujourdhui}
             onDeclarer={ecrireSport}

@@ -1,8 +1,8 @@
 /**
  * Vitrine du design, en développement seulement (#/vitrine et #/exemple) :
  * les composants de base dans tous leurs états, et l'écran Aujourd'hui sur
- * une journée d'exemple, en attendant que le Menu produise les vraies journées :
- * un Batch de la base et les Formules du Profil ajustées par formules-du-jour.ts.
+ * une journée d'exemple, sans Menu validé ni rien d'enregistré : un Batch de la
+ * base et les Formules du Profil ajustées par formules-du-jour.ts.
  */
 import { useMemo, useState } from 'preact/hooks'
 import { RECETTES } from '../alimentation/base-recettes'
@@ -17,7 +17,7 @@ import { Champ } from '../composants/champ'
 import { Chargement, EtatVide, Erreur } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
 import type { Profil } from '../profil/profil'
-import { Aujourdhui } from './aujourdhui'
+import { AujourdhuiVue } from './aujourdhui'
 
 /**
  * La journée d'exemple : deux portions d'un Batch de 4, avec le premier Légume
@@ -69,10 +69,10 @@ export function AujourdhuiExemple({ profil }: { profil: Profil }) {
           <span>Jour de {sport} : une collation en plus</span>
         </label>
       </div>
-      <Aujourdhui
+      <AujourdhuiVue
         profil={profil}
         journee={{ ...journee, repas: journee.repas.map((r) => ({ ...r, mange: manges.has(r.id) })) }}
-        onMange={cocher}
+        onMange={(repas, mange) => cocher(repas.id, mange)}
       />
     </>
   )

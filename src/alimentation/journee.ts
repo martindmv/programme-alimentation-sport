@@ -7,7 +7,7 @@ import type { Recette } from './recettes'
 /**
  * La journée telle que l'écran Aujourd'hui l'affiche : les repas prévus, dans
  * l'ordre, et ce qui en a été mangé. Les Formules et leurs quantités viennent
- * de formules-du-jour.ts ; les portions de Batch viendront du Menu.
+ * de formules-du-jour.ts, les portions de Batch du Menu (voir du-jour.ts).
  */
 
 export type MomentRepas = 'petit-dej' | 'dejeuner' | 'gouter' | 'diner' | 'collation'
@@ -27,7 +27,14 @@ export interface AlimentServi {
   kcal: number
 }
 
+/**
+ * Pourquoi un Repas principal n'a pas de portion de Batch : c'est un Repas hors
+ * plan, le Menu ne le couvre pas, ou il n'y a pas de Menu validé.
+ */
+export type SansPortion = 'hors-plan' | 'sans-batch' | 'sans-menu'
+
 export interface RepasDuJour {
+  /** Unique dans la journée, et stable quand une collation de Sport annexe s'y ajoute. */
   id: string
   moment: MomentRepas
   /** Le nom de la Recette ou de la Formule. */
@@ -36,11 +43,18 @@ export interface RepasDuJour {
   precision?: string
   aliments: readonly AlimentServi[]
   mange: boolean
+  /** L'identifiant de la Recette, pour une portion de Batch. */
+  recette?: string
+  /** Un Repas principal sans portion : ses aliments sont inconnus, il n'entre pas dans les calories du jour. */
+  sansPortion?: SansPortion
 }
 
 export interface Journee {
   repas: readonly RepasDuJour[]
-  /** Les calories visées ce jour-là : plus que l'Objectif un jour de Sport annexe. Absentes, c'est l'Objectif. */
+  /**
+   * Les calories visées ce jour-là : plus que l'Objectif un jour de Sport
+   * annexe, moins quand un Repas principal n'a pas de portion. Absentes, c'est l'Objectif.
+   */
   cibleKcal?: number
 }
 
@@ -60,17 +74,13 @@ export function alimentsManges(journee: Journee): AlimentMange[] {
     .flatMap((r) => r.aliments.map((a, i) => ({ ...a, cle: `${r.id}-${i}` })))
 }
 
-/** Le premier repas pas encore mangé : c'est lui que l'on propose de cocher. */
+/** Le premier repas pas encore mangé : c'est lui que l'on propose de cocher. Un repas sans portion n'est pas à cocher. */
 export function prochainRepas(journee: Journee): RepasDuJour | undefined {
-  return journee.repas.find((r) => !r.mange)
+  return journee.repas.find((r) => !r.mange && r.sansPortion === undefined)
 }
 
-/** Un Repas principal tel qu'il s'affiche : une portion de Batch. */
-export interface RepasPrincipalServi {
-  plat: string
-  precision?: string
-  aliments: readonly AlimentServi[]
-}
+/** Un Repas principal tel qu'il s'affiche : une portion de Batch, ou la raison de son absence. */
+export type RepasPrincipalServi = Omit<RepasDuJour, 'id' | 'moment' | 'mange'>
 
 /** Les aliments d'une portion de Recette, Légumes variables compris, dans l'ordre de la Recette. */
 export function alimentsDePortion(recette: Recette, legumesChoisis: readonly IdIngredient[]): AlimentServi[] {
@@ -93,7 +103,6 @@ export function composerJournee({
   formules: FormulesDuJour
 }): Journee {
   const duMoment = (moment: FormuleDuJour['moment']) => formules.formules.filter((f) => f.moment === moment)
-  const collations = duMoment('collation')
   const principal = (id: 'dejeuner' | 'diner', repas: RepasPrincipalServi): RepasDuJour => ({
     id,
     moment: id,
@@ -106,7 +115,7 @@ export function composerJournee({
       principal('dejeuner', dejeuner),
       ...duMoment('gouter').map((f) => repasDeFormule(f, 'gouter')),
       principal('diner', diner),
-      ...collations.map((f, i) => repasDeFormule(f, collations.length > 1 ? `collation-${i + 1}` : 'collation')),
+      ...duMoment('collation').map((f, i) => repasDeFormule(f, `collation-${i + 1}`)),
     ],
     cibleKcal: formules.cibleKcal,
   }

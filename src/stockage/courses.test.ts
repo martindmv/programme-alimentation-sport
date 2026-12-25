@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { profilExemple } from '../test/profil-exemple'
 import { ouvrirBase, type Base } from './base'
 import { cocherArticle, lireArticlesCoches, type ArticleCoche } from './courses'
-import { declarerRepasHorsPlan, lireRepasHorsPlan } from './menus'
+import { lireRepasHorsPlan } from './menus'
 import { enregistrerProfil, lireProfil } from './profil'
 import { exporter, lireSauvegarde, restaurer, serialiser } from './sauvegarde'
-import { MAGASIN_ARTICLES_COCHES, MIGRATIONS } from './schema'
+import { MAGASIN_ARTICLES_COCHES, MAGASIN_REPAS_HORS_PLAN, MIGRATIONS } from './schema'
 
 let ouvertes: Base[] = []
 
@@ -70,7 +70,7 @@ describe('Articles cochés', () => {
   it('s’ajoutent à un appareil resté en v4 sans toucher à ses données', async () => {
     const ancienne = await ouvrir(4)
     await enregistrerProfil(ancienne, profilExemple())
-    await declarerRepasHorsPlan(ancienne, { date: '2026-12-31', moment: 'diner' }, true)
+    await ancienne.put(MAGASIN_REPAS_HORS_PLAN, { date: '2026-12-31', moment: 'diner' })
     ancienne.close()
 
     const db = await ouvrir()

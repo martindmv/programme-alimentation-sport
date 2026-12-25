@@ -7,12 +7,11 @@ import { enGrammes } from './formules'
 import { planifierFormules, type MomentFormuleDuJour } from './formules-du-jour'
 import {
   RAYONS,
-  VALEURS_NULLES,
   additionnerValeurs,
+  moyenneDesValeurs,
   type Ingredient,
   type Rayon,
   type UniteAchat,
-  type ValeursNutritionnelles,
 } from './ingredients'
 import { FRAIS_MAX_JOURS, memeRepas, type BatchDuMenu, type MenuSemaine, type MomentPrincipal } from './menu'
 import { calculerObjectifNutritionnel } from './objectif'
@@ -157,17 +156,6 @@ function besoinsDesFormules({ dateCourses, jusquau, batchs }: MenuSemaine, profi
     }
   }
   return besoins
-}
-
-function moyenneDesValeurs(valeurs: readonly ValeursNutritionnelles[]): ValeursNutritionnelles {
-  const somme = valeurs.reduce(additionnerValeurs, VALEURS_NULLES)
-  const n = Math.max(1, valeurs.length)
-  return {
-    kcal: somme.kcal / n,
-    proteinesG: somme.proteinesG / n,
-    lipidesG: somme.lipidesG / n,
-    glucidesG: somme.glucidesG / n,
-  }
 }
 
 // ———————————————————— Libellés ————————————————————

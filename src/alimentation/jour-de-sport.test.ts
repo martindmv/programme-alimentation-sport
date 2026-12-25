@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { profilExemple } from '../test/profil-exemple'
 import { RECETTES } from './base-recettes'
 import { collationDeSport, cuissonUnJourDeSport, cuissonsDuJour } from './jour-de-sport'
+import type { Suivi } from './glissement'
 import type { BatchDuMenu, MenuSemaine, RepasPrincipal } from './menu'
 
 const profil = profilExemple()
@@ -34,8 +35,14 @@ const foot = (jour: string) => ({ jour, sport: 'foot' })
 const tennis = (jour: string) => ({ jour, sport: 'tennis' })
 
 describe('Collation d’un jour de Sport annexe', () => {
-  const collation = (jour: string, sports: { jour: string; sport: string }[], menus: MenuSemaine[] = [menu]) =>
-    collationDeSport({ profil, menus, sports, jour })
+  const rien: Suivi = { repasHorsPlan: [], manges: [], cuissons: [] }
+  const collation = (
+    jour: string,
+    sports: { jour: string; sport: string }[],
+    menus: MenuSemaine[] = [menu],
+    suivi: Suivi = rien,
+  ) =>
+    collationDeSport({ profil, menus, suivi, sports, jour })
 
   it('ajoute une collation chiffrée, au nom du sport', () => {
     const c = collation('2026-12-27', [foot('2026-12-27')])
@@ -51,6 +58,12 @@ describe('Collation d’un jour de Sport annexe', () => {
     expect(collation('2026-12-26', [foot('2026-12-26')])).toBeUndefined() // le dîner seul
     expect(collation('2026-12-27', [foot('2026-12-27')], [])).toBeUndefined()
     expect(collation('2026-12-27', [foot('2026-12-27')], [proposition])).toBeUndefined()
+  })
+
+  it('ne change pas quand un repas du jour devient un Repas hors plan', () => {
+    const sports = [foot('2026-12-27')]
+    const suivi = { ...rien, repasHorsPlan: [soir('2026-12-27')] }
+    expect(collation('2026-12-27', sports, [menu], suivi)).toEqual(collation('2026-12-27', sports))
   })
 
   it('n’ajoute rien un jour sans Sport annexe', () => {
@@ -85,7 +98,9 @@ describe('Sport annexe un jour de Date limite de cuisson', () => {
     expect(cuissonUnJourDeSport(long, menu, [foot('2026-12-28')], '2026-12-26')).toEqual({ recette, laVeille: false })
   })
 
-  it('n’alerte plus une fois la date passée', () => {
+  it('n’alerte plus une fois le Batch cuisiné, ou la date passée', () => {
+    const cuisine = { ...batchLundi, cuisineLe: '2026-12-28' }
+    expect(cuissonUnJourDeSport(cuisine, menu, [foot('2026-12-28')], '2026-12-28')).toBeUndefined()
     expect(cuissonUnJourDeSport(batchLundi, menu, [foot('2026-12-28')], '2026-12-29')).toBeUndefined()
   })
 })

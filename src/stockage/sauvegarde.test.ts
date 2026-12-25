@@ -21,7 +21,7 @@ import {
 const MIGRATIONS_TEST: Migration[] = [
   ...MIGRATIONS,
   (db) => {
-    db.createObjectStore('pesees', { keyPath: 'date' })
+    db.createObjectStore('peseesTest', { keyPath: 'date' })
     const seances = db.createObjectStore('seancesTest', { keyPath: 'id', autoIncrement: true })
     seances.createIndex('parDate', 'date')
   },
@@ -42,8 +42,8 @@ async function ouvrir(migrations: readonly Migration[] = MIGRATIONS_TEST): Promi
 }
 
 async function remplir(db: Base): Promise<void> {
-  await db.put('pesees', { date: '2026-12-12', kg: 71.4 })
-  await db.put('pesees', { date: '2026-12-13', kg: 71.1 })
+  await db.put('peseesTest', { date: '2026-12-12', kg: 71.4 })
+  await db.put('peseesTest', { date: '2026-12-13', kg: 71.1 })
   await db.add('seancesTest', { date: '2026-12-12', nom: 'Full body A', series: [{ exercice: 'Squat', charges: [60, 60, 62.5] }] })
   await db.add('seancesTest', { date: '2026-12-14', nom: 'Full body B', series: [] })
   await enregistrerProfil(db, profilExemple())
@@ -52,7 +52,7 @@ async function remplir(db: Base): Promise<void> {
 
 async function contenu(db: Base) {
   return {
-    pesees: await db.getAll('pesees'),
+    pesees: await db.getAll('peseesTest'),
     seances: await db.getAll('seancesTest'),
     seancesParDate: await db.getAllFromIndex('seancesTest', 'parDate'),
     profil: await lireProfil(db),
@@ -98,16 +98,16 @@ describe('export puis import', () => {
 
   it('remplace les données existantes au lieu de les fusionner', async () => {
     const source = await ouvrir()
-    await source.put('pesees', { date: '2026-12-12', kg: 71.4 })
+    await source.put('peseesTest', { date: '2026-12-12', kg: 71.4 })
     const sauvegarde = await exporter(source)
 
     nouvelAppareil()
     const cible = await ouvrir()
-    await cible.put('pesees', { date: '2026-12-10', kg: 70 })
-    await cible.put('pesees', { date: '2026-12-12', kg: 99 })
+    await cible.put('peseesTest', { date: '2026-12-10', kg: 70 })
+    await cible.put('peseesTest', { date: '2026-12-12', kg: 99 })
     await restaurer(cible, sauvegarde)
 
-    expect(await cible.getAll('pesees')).toEqual([{ date: '2026-12-12', kg: 71.4 }])
+    expect(await cible.getAll('peseesTest')).toEqual([{ date: '2026-12-12', kg: 71.4 }])
   })
 
   it("fait de la date de la sauvegarde restaurée la date du dernier export", async () => {
@@ -129,10 +129,10 @@ describe('export puis import', () => {
 
     nouvelAppareil()
     const cible = await ouvrir()
-    await cible.put('pesees', { date: '2026-12-10', kg: 70 })
+    await cible.put('peseesTest', { date: '2026-12-10', kg: 70 })
     await restaurer(cible, lireSauvegarde(texte, cible.version))
 
-    expect(await cible.getAll('pesees')).toEqual([])
+    expect(await cible.getAll('peseesTest')).toEqual([])
   })
 })
 
@@ -159,12 +159,12 @@ describe('import refusé', () => {
 
   it('refuse des données inconnues de cette version sans rien modifier', async () => {
     const db = await ouvrir()
-    await db.put('pesees', { date: '2026-12-10', kg: 70 })
+    await db.put('peseesTest', { date: '2026-12-10', kg: 70 })
 
     await expect(restaurer(db, { ...valide(), magasins: { mensurations: [{ valeur: {} }] } })).rejects.toThrow(
       ErreurSauvegarde,
     )
-    expect(await db.getAll('pesees')).toEqual([{ date: '2026-12-10', kg: 70 }])
+    expect(await db.getAll('peseesTest')).toEqual([{ date: '2026-12-10', kg: 70 }])
   })
 
   it("laisse les données intactes si une écriture échoue en cours d'import", async () => {
@@ -175,7 +175,7 @@ describe('import refusé', () => {
       ...valide(),
       versionSchema: VERSION_TEST,
       magasins: {
-        pesees: [{ valeur: { date: '2026-12-20', kg: 72 } }, { valeur: { kg: 72.5 } }], // la seconde n'a pas de date
+        peseesTest: [{ valeur: { date: '2026-12-20', kg: 72 } }, { valeur: { kg: 72.5 } }], // la seconde n'a pas de date
       },
     }
 
@@ -193,7 +193,7 @@ describe('export', () => {
 
   it("refuse une donnée qu'un aller-retour JSON altérerait", async () => {
     const db = await ouvrir()
-    await db.put('pesees', { date: '2026-12-12', prisLe: new Date() })
+    await db.put('peseesTest', { date: '2026-12-12', prisLe: new Date() })
     await expect(exporter(db)).rejects.toThrow(ErreurSauvegarde)
   })
 })
@@ -206,7 +206,7 @@ describe('ouverture de la base', () => {
 
     const v2 = await ouvrir()
     expect(v2.version).toBe(VERSION_TEST)
-    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'menus', 'pesees', 'profil', 'reglages', 'repasHorsPlan', 'seances', 'seancesTest', 'sportsDeclares'])
+    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'cuissons', 'menus', 'pesees', 'peseesTest', 'profil', 'reglages', 'repasHorsPlan', 'repasManges', 'seances', 'seancesTest', 'sportsDeclares'])
     expect(await lireDernierExport(v2)).toBe('2026-12-01T08:00:00.000Z')
   })
 })

@@ -12,6 +12,8 @@ import { Questionnaire } from './ecrans/questionnaire'
 import { Reglages } from './ecrans/reglages'
 import { Seance } from './ecrans/seance'
 import { AujourdhuiExemple, Vitrine } from './ecrans/vitrine'
+import { versDate, versJour, type JourIso } from './dates'
+import { useRepriseUnAutreJour } from './ecrans/reprise'
 import { formaterJour } from './format'
 import { reponsesInitiales, type Profil } from './profil/profil'
 import { baseApp } from './stockage/base-app'
@@ -59,6 +61,7 @@ function ecranCourant(): Ecran {
 export function App() {
   const [ecran, setEcran] = useState<Ecran>(ecranCourant)
   const enLigne = useEnLigne()
+  const jour = useJour()
   const { profil, setProfil, recharger, erreur } = useProfil()
 
   useEffect(() => {
@@ -113,7 +116,7 @@ export function App() {
   return (
     <Coque
       titre={titre}
-      sousTitre={duJour ? formaterJour(new Date()) : undefined}
+      sousTitre={duJour ? formaterJour(versDate(jour)) : undefined}
       enLigne={enLigne}
       reglages={ecran === 'reglages' ? 'ouverts' : 'fermes'}
       navigation={<Navigation liens={LIENS} courant={ecran === 'exemple' ? 'aujourdhui' : ecran} />}
@@ -200,6 +203,14 @@ function useProfil() {
   }, [recharger])
 
   return { profil, setProfil, recharger, erreur }
+}
+
+/** Le jour affiché dans l'en-tête, à jour quand l'app reprend le lendemain. */
+function useJour(): JourIso {
+  const [jour, setJour] = useState(() => versJour(new Date()))
+  const relire = useCallback(async () => setJour(versJour(new Date())), [])
+  useRepriseUnAutreJour(jour, relire)
+  return jour
 }
 
 function useEnLigne(): boolean {

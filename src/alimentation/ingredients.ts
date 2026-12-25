@@ -139,3 +139,15 @@ export function additionnerValeurs(a: ValeursNutritionnelles, b: ValeursNutritio
     glucidesG: a.glucidesG + b.glucidesG,
   }
 }
+
+/** La moyenne de ces valeurs ; nulle s'il n'y en a pas. */
+export function moyenneDesValeurs(valeurs: readonly ValeursNutritionnelles[]): ValeursNutritionnelles {
+  const somme = valeurs.reduce(additionnerValeurs, VALEURS_NULLES)
+  const n = Math.max(1, valeurs.length)
+  return {
+    kcal: somme.kcal / n,
+    proteinesG: somme.proteinesG / n,
+    lipidesG: somme.lipidesG / n,
+    glucidesG: somme.glucidesG / n,
+  }
+}

@@ -236,7 +236,7 @@ function candidates(contexte: ContexteMenu): Candidate[] {
 }
 
 /** Le nombre de jours, après la cuisson, où une portion peut encore se manger. */
-function gardeFrigoJours(recette: Recette): number {
+export function gardeFrigoJours(recette: Recette): number {
   return Math.min(FRIGO_MAX_JOURS, recette.conservationFrigoJours)
 }
 

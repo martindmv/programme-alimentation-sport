@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
-import { RECETTES } from '../alimentation/base-recettes'
 import { INGREDIENTS, type IdIngredient } from '../alimentation/catalogue-ingredients'
 import { ingredientsInconnus, legumesPossibles } from '../alimentation/correspondance'
+import {
+  declarerHorsPlan,
+  recetteDuBatch,
+  repasDuMenu,
+  suivreMenus,
+  surplusDuBatch,
+  type BatchSuivi,
+  type Suivi,
+} from '../alimentation/glissement'
 import { estDeSaison } from '../alimentation/ingredients'
 import { conseilCuisson, cuissonUnJourDeSport, nomsDesSports } from '../alimentation/jour-de-sport'
 import {
@@ -27,17 +35,19 @@ import { Chargement, Erreur, EtatVide } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
 import { jourDeLaSemaine, moisDuJour, versDate, versJour, type JourIso } from '../dates'
 import type { SportDeclare } from '../entrainement/jours-suggeres'
-import { formaterDate, formaterJour, formaterJourCourt, formaterNombre } from '../format'
-import { majuscule, type Profil } from '../profil/profil'
+import { formaterDate, formaterJour, formaterNombre } from '../format'
+import type { Profil } from '../profil/profil'
 import { baseApp } from '../stockage/base-app'
-import { declarerRepasHorsPlan, enregistrerMenu, lireMenus, lireRepasHorsPlan } from '../stockage/menus'
+import { enregistrerMenu, lireMenus } from '../stockage/menus'
 import { lireSportsDeclares } from '../stockage/sports'
+import { declarerRepasHorsPlan, lireSuivi } from '../stockage/suivi'
+import { RepasHorsPlan, libelleGlissement, libelleRepas, libelleSurplus } from './repas-hors-plan'
 import { useRepriseUnAutreJour } from './reprise'
 
 interface Donnees {
   aujourdhui: JourIso
   menus: readonly MenuSemaine[]
-  repasHorsPlan: readonly RepasPrincipal[]
+  suivi: Suivi
   /** Les Sports annexes déclarés : ils n'influent pas sur le Menu, mais on prévient s'ils gênent une cuisson. */
   sports: readonly SportDeclare[]
   /** Le jour des courses du Menu affiché. */
@@ -47,8 +57,8 @@ interface Donnees {
 /** Le Menu affiché : validé, ou une proposition à jour. */
 const menuAffiche = ({ menus, date }: Donnees) => menus.find((m) => m.dateCourses === date)
 
-const contexteDe = (profil: Profil, { menus, repasHorsPlan, date }: Donnees) =>
-  contexteMenu({ profil, dateCourses: date, repasHorsPlan, menus })
+const contexteDe = (profil: Profil, { menus, suivi, date }: Donnees) =>
+  contexteMenu({ profil, dateCourses: date, repasHorsPlan: suivi.repasHorsPlan, menus })
 
 function remplacerMenu(donnees: Donnees, menu: MenuSemaine): Donnees {
   return { ...donnees, menus: [...donnees.menus.filter((m) => m.dateCourses !== menu.dateCourses), menu] }
@@ -103,13 +113,9 @@ export function Menu({ profil }: { profil: Profil }) {
     setErreurLecture(false)
     try {
       const db = await baseApp()
-      const [menus, repasHorsPlan, sports] = await Promise.all([
-        lireMenus(db),
-        lireRepasHorsPlan(db),
-        lireSportsDeclares(db),
-      ])
+      const [menus, suivi, sports] = await Promise.all([lireMenus(db), lireSuivi(db), lireSportsDeclares(db)])
       const aujourdhui = versJour(new Date())
-      afficher({ aujourdhui, menus, repasHorsPlan, sports, date: dateParDefaut(profil, aujourdhui, menus) })
+      afficher({ aujourdhui, menus, suivi, sports, date: dateParDefaut(profil, aujourdhui, menus) })
     } catch (e) {
       console.error(e)
       setErreurLecture(true)
@@ -149,13 +155,16 @@ export function Menu({ profil }: { profil: Profil }) {
     }
   }
 
-  const declarer = async (repas: RepasPrincipal, horsPlan: boolean) => {
-    if (!(await ecrire(async () => declarerRepasHorsPlan(await baseApp(), repas, horsPlan)))) return
-    const autres = donnees.repasHorsPlan.filter((r) => !memeRepas(r, repas))
-    afficher({ ...donnees, repasHorsPlan: horsPlan ? [...autres, repas] : autres })
+  const { aujourdhui, menus, suivi, sports } = donnees
+
+  /** Rend ce que la déclaration a changé aux portions ; undefined si elle n'a pas pu être enregistrée. */
+  const declarer = async (repas: RepasPrincipal, horsPlan: boolean): Promise<string | undefined> => {
+    const { suivi: suite, cuissons } = declarerHorsPlan(menus, suivi, repas, horsPlan, aujourdhui)
+    if (!(await ecrire(async () => declarerRepasHorsPlan(await baseApp(), repas, horsPlan, cuissons)))) return undefined
+    afficher({ ...donnees, suivi: suite })
+    return libelleGlissement(suivreMenus(menus, suivi), suivreMenus(menus, suite), horsPlan, profil.congelateur)
   }
 
-  const { aujourdhui, menus, sports } = donnees
   const enCours = menuEnCours(aujourdhui, menus)?.dateCourses
   return (
     <div class="menu-semaine">
@@ -167,14 +176,24 @@ export function Menu({ profil }: { profil: Profil }) {
         onChoisir={(date) => afficher({ ...donnees, date })}
       />
       {menu.valideLe !== undefined ? (
-        <MenuValide menu={menu} valideLe={menu.valideLe} sports={sports} aujourdhui={aujourdhui} />
+        <MenuValide
+          key={menu.dateCourses}
+          menu={menu}
+          valideLe={menu.valideLe}
+          menus={menus}
+          suivi={suivi}
+          congelateur={profil.congelateur}
+          sports={sports}
+          aujourdhui={aujourdhui}
+          onDeclarer={declarer}
+        />
       ) : (
         <Proposition
           key={menu.dateCourses}
           menu={menu}
           profil={profil}
           contexte={contexteDe(profil, donnees)}
-          repasHorsPlan={donnees.repasHorsPlan}
+          repasHorsPlan={suivi.repasHorsPlan}
           sports={sports}
           aujourdhui={aujourdhui}
           onModifier={modifier}
@@ -192,17 +211,37 @@ export function Menu({ profil }: { profil: Profil }) {
   )
 }
 
+/** Le Menu validé tel qu'il se déroule : les Repas hors plan y font glisser les portions. */
 function MenuValide({
-  menu,
+  menu: fige,
   valideLe,
+  menus,
+  suivi,
+  congelateur,
   sports,
   aujourdhui,
+  onDeclarer,
 }: {
   menu: MenuSemaine
   valideLe: string
+  menus: readonly MenuSemaine[]
+  suivi: Suivi
+  congelateur: boolean
   sports: readonly SportDeclare[]
   aujourdhui: JourIso
+  onDeclarer: (repas: RepasPrincipal, horsPlan: boolean) => Promise<string | undefined>
 }) {
+  const [annonce, setAnnonce] = useState<string | undefined>(undefined)
+  const [enCours, setEnCours] = useState(false)
+  const menu = suivreMenus(menus, suivi).find((m) => m.dateCourses === fige.dateCourses)!
+  const declarer = async (repas: RepasPrincipal, horsPlan: boolean) => {
+    setEnCours(true)
+    try {
+      setAnnonce(await onDeclarer(repas, horsPlan))
+    } finally {
+      setEnCours(false)
+    }
+  }
   return (
     <section aria-labelledby="titre-menu">
       <TitreMenu menu={menu} />
@@ -212,9 +251,20 @@ function MenuValide({
       <a class="bouton" href="#/courses">
         Voir la Liste de courses
       </a>
+      <div class="hors-plan-semaine">
+        <RepasHorsPlan
+          repas={repasDuMenu(fige, menus)}
+          repasHorsPlan={suivi.repasHorsPlan}
+          disabled={enCours}
+          onDeclarer={(repas, horsPlan) => void declarer(repas, horsPlan)}
+        />
+        <p class="message succes" role="status">
+          {annonce}
+        </p>
+      </div>
       <ol class="batchs">
         {menu.batchs.map((batch, i) => (
-          <Batch key={i} batch={batch} menu={menu} sports={sports} aujourdhui={aujourdhui} />
+          <Batch key={i} batch={batch} menu={menu} congelateur={congelateur} sports={sports} aujourdhui={aujourdhui} />
         ))}
       </ol>
       <RepasNonCouverts menu={menu} />
@@ -240,7 +290,7 @@ function Proposition({
   sports: readonly SportDeclare[]
   aujourdhui: JourIso
   onModifier: (menu: MenuSemaine) => void
-  onDeclarer: (repas: RepasPrincipal, horsPlan: boolean) => Promise<void>
+  onDeclarer: (repas: RepasPrincipal, horsPlan: boolean) => Promise<unknown>
   onValider: () => Promise<void>
 }) {
   /** Ce qu'a donné le dernier « Proposer autre chose ». */
@@ -254,7 +304,7 @@ function Proposition({
     if (nouveau) onModifier(nouveau)
   }
 
-  const agir = async (action: () => Promise<void>) => {
+  const agir = async (action: () => Promise<unknown>) => {
     setReponse(null)
     setEnCours(true)
     try {
@@ -267,7 +317,6 @@ function Proposition({
   return (
     <>
       <RepasHorsPlan
-        menu={menu}
         // Un repas couvert par un autre Menu validé n'est ni à couvrir ni à déclarer ici.
         repas={repasDeLaSemaine(menu.dateCourses, menu.jusquau).filter((r) =>
           [...contexte.repas, ...repasHorsPlan].some((x) => memeRepas(x, r)),
@@ -281,7 +330,14 @@ function Proposition({
         {menu.batchs.length > 0 && (
           <ol class="batchs">
             {menu.batchs.map((batch, i) => (
-              <Batch key={i} batch={batch} menu={menu} sports={sports} aujourdhui={aujourdhui}>
+              <Batch
+                key={i}
+                batch={batch}
+                menu={menu}
+                congelateur={profil.congelateur}
+                sports={sports}
+                aujourdhui={aujourdhui}
+              >
                 <ChoixLegumes
                   batch={batch}
                   profil={profil}
@@ -293,7 +349,7 @@ function Proposition({
                 {reponse?.index === i && (
                   <p class={reponse.trouve ? 'visuellement-cache' : 'message'} role="status">
                     {reponse.trouve
-                      ? `Nouvelle proposition : ${recetteDe(batch).nom}.`
+                      ? `Nouvelle proposition : ${recetteDuBatch(batch).nom}.`
                       : 'Aucune autre Recette ne convient à ces repas avec les préférences de votre Profil.'}
                   </p>
                 )}
@@ -329,33 +385,29 @@ function TitreMenu({ menu }: { menu: MenuSemaine }) {
   )
 }
 
-const recetteDe = (batch: BatchDuMenu) => RECETTES.find((r) => r.id === batch.recette)!
-
-/** « samedi 26 au soir », « lundi 28 à midi » */
-function libelleRepas({ date, moment }: RepasPrincipal): string {
-  return `${formaterJourCourt(versDate(date))} ${moment === 'dejeuner' ? 'à midi' : 'au soir'}`
-}
-
 /** Sous ce poids par portion, un ingrédient (huile, épices, ail…) n'est pas cité dans le résumé du Batch. */
 const INGREDIENT_CITE_MIN_G = 50
 
 function Batch({
   batch,
   menu,
+  congelateur,
   sports,
   aujourdhui,
   children,
 }: {
-  batch: BatchDuMenu
+  batch: BatchSuivi
   menu: MenuSemaine
+  congelateur: boolean
   sports: readonly SportDeclare[]
   aujourdhui: JourIso
   children?: ComponentChildren
 }) {
-  const recette = recetteDe(batch)
+  const recette = recetteDuBatch(batch)
   const { kcal, proteinesG } = valeursParPortion(recette, batch.legumes)
-  const [premier, dernier] = [batch.repas[0]!, batch.repas.at(-1)!]
-  const enTrop = batch.portions - batch.repas.length
+  // Sans repas si tous ceux qu'il devait couvrir sont des Repas hors plan.
+  const [premier, dernier] = [batch.repas[0], batch.repas.at(-1)]
+  const surplus = surplusDuBatch(batch, congelateur)
   const aliments: IdIngredient[] = [
     ...recette.ingredients.filter((q) => q.g >= INGREDIENT_CITE_MIN_G).map((q) => q.ingredient),
     ...batch.legumes,
@@ -366,14 +418,18 @@ function Batch({
     <li class="batch">
       <h3>{recette.nom}</h3>
       <p>
-        <strong>{batch.portions} portions</strong>,{' '}
-        {batch.repas.length > 1 ? `du ${libelleRepas(premier)} au ${libelleRepas(dernier)}` : libelleRepas(premier)}
-        {enTrop > 0 && ` ; ${enTrop} à congeler`}
+        <strong>{batch.portions} portions</strong>
+        {premier &&
+          dernier &&
+          `, ${batch.repas.length > 1 ? `du ${libelleRepas(premier)} au ${libelleRepas(dernier)}` : libelleRepas(premier)}`}
       </p>
+      {surplus && <p>{libelleSurplus(surplus)}</p>}
       <p>
-        {batch.dateLimiteCuisson === menu.dateCourses
-          ? `À cuisiner le jour des courses, ${cuisson}`
-          : `À cuisiner au plus tard ${cuisson}`}
+        {batch.cuisineLe !== undefined
+          ? `Cuisiné ${cuisson}`
+          : batch.dateLimiteCuisson === menu.dateCourses
+            ? `À cuisiner le jour des courses, ${cuisson}`
+            : `À cuisiner au plus tard ${cuisson}`}
       </p>
       {jourDeSport && (
         <p class="alerte">
@@ -411,7 +467,7 @@ function ChoixLegumes({
   const mois = moisDuJour(batch.dateLimiteCuisson)
   return (
     <>
-      {legumesPossibles(recetteDe(batch), profil.exclusions).map(
+      {legumesPossibles(recetteDuBatch(batch), profil.exclusions).map(
         (options, i) =>
           options.length > 1 && (
             <label key={i} class="choix-legume">
@@ -449,54 +505,5 @@ function RepasNonCouverts({ menu: { batchs, repasNonCouverts } }: { menu: MenuSe
       Aucune Recette ne peut couvrir ces repas en respectant vos Exclusions, vos Limites de fréquence, votre Temps actif
       max et les 2 semaines entre deux Batchs d’une même Recette. Assouplissez une de ces préférences.
     </EtatVide>
-  )
-}
-
-/** Cocher les Repas principaux pris ailleurs : ils n'auront pas de portion de Batch. */
-function RepasHorsPlan({
-  menu,
-  repas,
-  repasHorsPlan,
-  disabled,
-  onDeclarer,
-}: {
-  menu: MenuSemaine
-  repas: readonly RepasPrincipal[]
-  repasHorsPlan: readonly RepasPrincipal[]
-  disabled: boolean
-  onDeclarer: (repas: RepasPrincipal, horsPlan: boolean) => void
-}) {
-  const estHorsPlan = (r: RepasPrincipal) => repasHorsPlan.some((h) => memeRepas(h, r))
-  const nombre = repas.filter(estHorsPlan).length
-  const jours = [...new Set(repas.map((r) => r.date))]
-  return (
-    <details class="explication hors-plan">
-      <summary>Repas hors plan prévus : {nombre === 0 ? 'aucun' : nombre}</summary>
-      <p class="discret">Resto, invitation… Touchez les repas que vous ne prendrez pas sur un Batch.</p>
-      <ul aria-label={`Repas du ${formaterJour(versDate(menu.dateCourses))} au ${formaterJour(versDate(menu.jusquau))}`}>
-        {jours.map((date) => (
-          <li key={date}>
-            <span>{majuscule(formaterJourCourt(versDate(date)))}</span>
-            {(['dejeuner', 'diner'] as const).map((moment) => {
-              const r = repas.find((x) => memeRepas(x, { date, moment }))
-              if (!r) return <span key={moment} />
-              return (
-                <button
-                  key={moment}
-                  type="button"
-                  class="bascule"
-                  disabled={disabled}
-                  aria-pressed={estHorsPlan(r)}
-                  aria-label={`Hors plan : ${libelleRepas(r)}`}
-                  onClick={() => onDeclarer(r, !estHorsPlan(r))}
-                >
-                  {moment === 'dejeuner' ? 'Midi' : 'Soir'}
-                </button>
-              )
-            })}
-          </li>
-        ))}
-      </ul>
-    </details>
   )
 }

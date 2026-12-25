@@ -29,17 +29,11 @@ export async function lireRepasHorsPlan(db: Base): Promise<RepasPrincipal[]> {
   return (await db.getAll(MAGASIN_REPAS_HORS_PLAN)).filter(estRepas)
 }
 
-/** Déclare ce Repas principal hors plan, ou annule cette déclaration. */
-export async function declarerRepasHorsPlan(db: Base, { date, moment }: RepasPrincipal, horsPlan: boolean): Promise<void> {
-  if (horsPlan) await db.put(MAGASIN_REPAS_HORS_PLAN, { date, moment })
-  else await db.delete(MAGASIN_REPAS_HORS_PLAN, [date, moment])
-}
-
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
   return typeof valeur === 'object' && valeur !== null
 }
 
-function estRepas(valeur: unknown): valeur is RepasPrincipal {
+export function estRepas(valeur: unknown): valeur is RepasPrincipal {
   return estObjet(valeur) && estJourIso(valeur.date) && (valeur.moment === 'dejeuner' || valeur.moment === 'diner')
 }
 
