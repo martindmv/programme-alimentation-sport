@@ -14,11 +14,15 @@ import { optionsDeSaison, valeursParPortion } from '../alimentation/recettes'
 import { BarreCalories } from '../composants/barre-calories'
 import { Bouton, BoutonMange } from '../composants/bouton'
 import { Champ } from '../composants/champ'
+import { Graphique } from '../composants/graphique'
 import { Chargement, EtatVide, Erreur } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
 import { SaisiePoids } from '../composants/saisie-poids'
+import { ajouterJours } from '../dates'
+import { courbePoids, type Pesee } from '../profil/pesees'
 import type { Profil } from '../profil/profil'
 import { AujourdhuiVue } from './aujourdhui'
+import { GraphiquePoids } from './progression'
 
 /**
  * La journée d'exemple : deux portions d'un Batch de 4, avec le premier Légume
@@ -120,9 +124,34 @@ const ALIMENTS_BARRE: readonly (readonly [string, number])[] = [
   ['Huile d’olive', 90],
 ]
 
+/**
+ * 80 jours de Pesées, dont 12 jours d'oubli : la courbe s'interrompt. Une fonction,
+ * comme chargesExemple : calculées au chargement du module, ces données resteraient
+ * dans le build de production.
+ */
+function peseesExemple(): Pesee[] {
+  return Array.from({ length: 80 }, (_, i) => ({
+    jour: ajouterJours('2026-10-05', i),
+    poidsKg: Math.round((70 + i * 0.03 + Math.sin(i * 2.4) * 0.5) * 10) / 10,
+  })).filter((_, i) => i < 34 || i >= 46)
+}
+
+/** Un exercice qui progresse, avec une Décharge. */
+function chargesExemple() {
+  return [40, 40, 42.5, 42.5, 45, 47.5, 42.5, 47.5, 50].map((valeur, i) => ({
+    jour: ajouterJours('2026-11-02', i * 6),
+    valeur,
+    creux: i === 6,
+    libelle: `${String(valeur).replace('.', ',')} kg`,
+    ...(i === 6 && { precision: 'en Décharge' }),
+  }))
+}
+
 export function Vitrine() {
   const [mange, setMange] = useState(false)
   const [poids, setPoids] = useState('71,5')
+  const [courbe] = useState(() => courbePoids(peseesExemple(), '2026-10-05', '2026-12-23'))
+  const [charges] = useState(chargesExemple)
   return (
     <div class="vitrine">
       <section aria-labelledby="v-couleurs">
@@ -218,6 +247,21 @@ export function Vitrine() {
         <BarreCalories
           objectifKcal={2800}
           aliments={ALIMENTS_BARRE.map(([nom, kcal], i) => ({ nom, quantite: '', kcal, cle: String(i) }))}
+        />
+      </section>
+
+      <section aria-labelledby="v-graphiques">
+        <h2 id="v-graphiques">Graphiques</h2>
+        <GraphiquePoids courbe={courbe} debut="2026-10-05" fin="2026-12-23" />
+        <Graphique
+          libelle="Charge, exemple"
+          unite="kg"
+          debut="2026-11-02"
+          fin="2026-12-23"
+          amplitude={5}
+          lignes={[charges.filter((p) => !p.creux)]}
+          points={charges}
+          lectures={charges}
         />
       </section>
 

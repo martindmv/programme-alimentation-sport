@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lirePoids, poidsTendance, type Pesee } from './pesees'
+import { courbePoids, lirePoids, poidsTendance, type Pesee } from './pesees'
 
 describe('Poids tendance', () => {
   const PESEES: Pesee[] = [
@@ -20,6 +20,31 @@ describe('Poids tendance', () => {
     expect(poidsTendance([], '2027-01-11')).toBeUndefined()
     expect(poidsTendance(PESEES, '2027-01-05')).toBeUndefined()
     expect(poidsTendance(PESEES, '2027-01-14')).toBeUndefined()
+  })
+})
+
+describe('Courbe du poids', () => {
+  it('compte les Pesées d’avant la période dans la tendance, sans les montrer', () => {
+    const pesees = [70, 71, 72, 73].map((poidsKg, i) => ({ jour: `2027-01-0${i + 1}`, poidsKg }))
+    expect(courbePoids(pesees, '2027-01-03', '2027-01-04')).toEqual({
+      pesees: pesees.slice(2),
+      tendance: [
+        [
+          { jour: '2027-01-03', poidsKg: 71 },
+          { jour: '2027-01-04', poidsKg: 71.5 },
+        ],
+      ],
+    })
+  })
+
+  it('s’interrompt les jours sans Poids tendance', () => {
+    const jours = ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-20', '2027-01-21', '2027-01-22']
+    const { tendance } = courbePoids(jours.map((jour) => ({ jour, poidsKg: 72 })), '2027-01-01', '2027-01-22')
+    // La première suite dure tant que 7 jours comptent encore les 3 Pesées.
+    expect(tendance.map((s) => [s[0]!.jour, s.at(-1)!.jour])).toEqual([
+      ['2027-01-03', '2027-01-07'],
+      ['2027-01-22', '2027-01-22'],
+    ])
   })
 })
 

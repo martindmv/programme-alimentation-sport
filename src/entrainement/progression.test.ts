@@ -3,7 +3,14 @@ import { ajouterJours } from '../dates'
 import { fait, seanceFaite } from '../test/seances-exemple'
 import { EXERCICES, type IdExercice } from './catalogue-exercices'
 import type { ExerciceSuivi } from './deroule'
-import { aChargeReglable, hausseChargeKg, objectifExercice, stagnation } from './progression'
+import {
+  aChargeReglable,
+  courbeExercice,
+  exercicesPratiques,
+  hausseChargeKg,
+  objectifExercice,
+  stagnation,
+} from './progression'
 
 /** Une Séance tous les deux jours, avec ces exécutions dans l'ordre. */
 const faites = (...executions: ExerciceSuivi[]) =>
@@ -113,6 +120,42 @@ describe('Progression sans charge réglable', () => {
       plafondAtteint: true,
     })
     expect(apres('curl-elastique', fait('curl-elastique', null, [25, 25])).plafondAtteint).toBe(true)
+  })
+})
+
+describe('Courbe d’un exercice', () => {
+  it('suit la charge retenue, et signale les Décharges', () => {
+    const seances = [
+      seanceFaite('2027-01-04', [
+        { exercice: 'squat-barre', seriesPrevues: 2, series: [{ chargeKg: 30, reps: 10 }, { chargeKg: 40, reps: 8 }] },
+      ]),
+      seanceFaite('2027-01-06', [fait('rowing-barre', 35, [10])]),
+      seanceFaite('2027-01-08', [fait('squat-barre', 36, [6, 6])], { decharge: { type: 'periode' } }),
+    ]
+    expect(courbeExercice(seances, 'squat-barre')).toEqual([
+      { jour: '2027-01-04', valeur: 40, decharge: false },
+      { jour: '2027-01-08', valeur: 36, decharge: true },
+    ])
+  })
+
+  it('suit les répétitions tenues à toutes les séries sans charge réglable', () => {
+    expect(courbeExercice(faites(fait('pompes', null, [12, 11, 9]), fait('pompes', null, [12, 12, 11])), 'pompes')).toEqual([
+      { jour: '2027-01-04', valeur: 9, decharge: false },
+      { jour: '2027-01-06', valeur: 11, decharge: false },
+    ])
+  })
+
+  it('ne compte qu’un point par jour, le dernier', () => {
+    const seances = [40, 45].map((charge) => seanceFaite('2027-01-04', [fait('squat-barre', charge, [8])]))
+    expect(courbeExercice(seances, 'squat-barre')).toEqual([{ jour: '2027-01-04', valeur: 45, decharge: false }])
+  })
+
+  it('se choisit parmi les exercices faits, le plus récent en premier', () => {
+    const seances = [
+      seanceFaite('2027-01-04', [fait('squat-barre', 40, [8]), fait('pompes', null, [10])]),
+      seanceFaite('2027-01-06', [fait('rowing-barre', 35, [10]), fait('squat-barre', 40, [9]), fait('dips', null, [])]),
+    ]
+    expect(exercicesPratiques(seances)).toEqual(['rowing-barre', 'squat-barre', 'pompes'])
   })
 })
 

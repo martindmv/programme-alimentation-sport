@@ -161,7 +161,7 @@ describe('import refusé', () => {
     const db = await ouvrir()
     await db.put('peseesTest', { date: '2026-12-10', kg: 70 })
 
-    await expect(restaurer(db, { ...valide(), magasins: { mensurations: [{ valeur: {} }] } })).rejects.toThrow(
+    await expect(restaurer(db, { ...valide(), magasins: { magasinInconnu: [{ valeur: {} }] } })).rejects.toThrow(
       ErreurSauvegarde,
     )
     expect(await db.getAll('peseesTest')).toEqual([{ date: '2026-12-10', kg: 70 }])
@@ -206,7 +206,7 @@ describe('ouverture de la base', () => {
 
     const v2 = await ouvrir()
     expect(v2.version).toBe(VERSION_TEST)
-    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'bilans', 'cuissons', 'menus', 'pesees', 'peseesTest', 'profil', 'reglages', 'repasHorsPlan', 'repasManges', 'reserve', 'seances', 'seancesTest', 'sportsDeclares'])
+    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'bilans', 'cuissons', 'mensurations', 'menus', 'pesees', 'peseesTest', 'profil', 'reglages', 'repasHorsPlan', 'repasManges', 'reserve', 'seances', 'seancesTest', 'sportsDeclares'])
     expect(await lireDernierExport(v2)).toBe('2026-12-01T08:00:00.000Z')
   })
 })

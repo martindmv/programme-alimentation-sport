@@ -4,12 +4,19 @@ import { Bouton } from '../composants/bouton'
 import { Chargement, Erreur, EtatVide } from '../composants/etats'
 import { SaisiePoids } from '../composants/saisie-poids'
 import { ajouterJours, versDate, versJour, type JourIso } from '../dates'
+import { seancesFaites, type SeanceSuivie } from '../entrainement/deroule'
 import { formaterJour, formaterNombre } from '../format'
 import { libelleBilan, libelleProchainBilan, prochainBilan, type SuiviPoids } from '../profil/bilan'
+import type { Mensurations } from '../profil/mensurations'
 import { PESEES_MIN, poidsTendance, type Pesee } from '../profil/pesees'
 import type { Profil } from '../profil/profil'
+import type { Base } from '../stockage/base'
 import { baseApp } from '../stockage/base-app'
+import { enregistrerMensurations, lireMensurations, supprimerMensurations } from '../stockage/mensurations'
 import { enregistrerPesee, lireSuiviPoids } from '../stockage/pesees'
+import { lireSeances } from '../stockage/seances'
+import { SectionMensurations } from './mensurations'
+import { Progression } from './progression'
 import { useRepriseUnAutreJour } from './reprise'
 
 /** On peut ajouter ou corriger les Pesées de ces derniers jours, aujourd'hui compris. */
@@ -18,6 +25,10 @@ const JOURS_MODIFIABLES = 14
 interface Donnees {
   aujourdhui: JourIso
   poids: SuiviPoids
+  /** Les Séances terminées, dans l'ordre. */
+  faites: readonly SeanceSuivie[]
+  /** Les relevés, dans l'ordre des jours. */
+  mensurations: readonly Mensurations[]
 }
 
 export function Suivi({ profil, onProfil }: { profil: Profil; onProfil: (profil: Profil) => void }) {
@@ -29,8 +40,13 @@ export function Suivi({ profil, onProfil }: { profil: Profil; onProfil: (profil:
   const charger = useCallback(async () => {
     setErreurLecture(false)
     try {
-      const poids = await lireSuiviPoids(await baseApp())
-      setDonnees({ aujourdhui: versJour(new Date()), poids })
+      const db = await baseApp()
+      const [poids, seances, mensurations] = await Promise.all([
+        lireSuiviPoids(db),
+        lireSeances(db),
+        lireMensurations(db),
+      ])
+      setDonnees({ aujourdhui: versJour(new Date()), poids, faites: seancesFaites(seances), mensurations })
     } catch (e) {
       console.error(e)
       setErreurLecture(true)
@@ -45,24 +61,23 @@ export function Suivi({ profil, onProfil }: { profil: Profil; onProfil: (profil:
   if (erreurLecture) {
     return (
       <Erreur
-        titre="Vos Pesées n’ont pas pu être lues"
+        titre="Votre suivi n’a pas pu être lu"
         action={<Bouton onClick={() => void charger()}>Réessayer</Bouton>}
       >
         Réessayez. Si le problème continue, fermez complètement l’app puis rouvrez-la.
       </Erreur>
     )
   }
-  if (!donnees) return <Chargement libelle="Lecture des Pesées" />
+  if (!donnees) return <Chargement libelle="Lecture du suivi" />
 
-  /** Rend faux si rien n'a été enregistré. */
-  const enregistrer = async (pesee: Pesee): Promise<boolean> => {
+  /** Écrit sur l'appareil, puis affiche. Rend faux si rien n'a été enregistré : la saisie reste alors à l'écran. */
+  const ecrire = async (action: (db: Base) => Promise<(d: Donnees) => Donnees>): Promise<boolean> => {
     if (ecriture.current) return false
     ecriture.current = true
     setErreurEcriture(false)
     try {
-      const { profil: suite, ...poids } = await enregistrerPesee(await baseApp(), pesee)
-      setDonnees((d) => d && { ...d, poids })
-      onProfil(suite)
+      const suite = await action(await baseApp())
+      setDonnees((d) => d && suite(d))
       return true
     } catch (e) {
       console.error(e)
@@ -73,7 +88,29 @@ export function Suivi({ profil, onProfil }: { profil: Profil; onProfil: (profil:
     }
   }
 
-  const { aujourdhui, poids } = donnees
+  const enregistrerUnePesee = (pesee: Pesee) =>
+    ecrire(async (db) => {
+      const { profil: suite, ...poids } = await enregistrerPesee(db, pesee)
+      onProfil(suite)
+      return (d) => ({ ...d, poids })
+    })
+
+  const autresReleves = (d: Donnees, jour: JourIso) => d.mensurations.filter((r) => r.jour !== jour)
+  const enregistrerReleve = (releve: Mensurations) =>
+    ecrire(async (db) => {
+      await enregistrerMensurations(db, releve)
+      return (d) => ({
+        ...d,
+        mensurations: [...autresReleves(d, releve.jour), releve].sort((a, b) => (a.jour < b.jour ? -1 : 1)),
+      })
+    })
+  const supprimerReleve = (jour: JourIso) =>
+    ecrire(async (db) => {
+      await supprimerMensurations(db, jour)
+      return (d) => ({ ...d, mensurations: autresReleves(d, jour) })
+    })
+
+  const { aujourdhui, poids, faites, mensurations } = donnees
   return (
     <div class="suivi">
       {poids.pesees.length === 0 ? (
@@ -81,16 +118,22 @@ export function Suivi({ profil, onProfil }: { profil: Profil; onProfil: (profil:
           Pesez-vous le matin, au moins {PESEES_MIN} fois par semaine. Votre Poids tendance et vos Bilans arriveront ici.
         </EtatVide>
       ) : (
-        <>
-          <Tendance pesees={poids.pesees} aujourdhui={aujourdhui} />
-          <DernierBilan poids={poids} profil={profil} aujourdhui={aujourdhui} />
-        </>
+        <Tendance pesees={poids.pesees} aujourdhui={aujourdhui} />
       )}
-      <Pesees key={aujourdhui} pesees={poids.pesees} aujourdhui={aujourdhui} onEnregistrer={enregistrer} />
+      <Progression pesees={poids.pesees} faites={faites} aujourdhui={aujourdhui} />
+      {poids.pesees.length > 0 && <DernierBilan poids={poids} profil={profil} aujourdhui={aujourdhui} />}
+      <SectionMensurations
+        key={`mensurations-${aujourdhui}`}
+        releves={mensurations}
+        aujourdhui={aujourdhui}
+        onEnregistrer={enregistrerReleve}
+        onSupprimer={supprimerReleve}
+      />
+      <Pesees key={aujourdhui} pesees={poids.pesees} aujourdhui={aujourdhui} onEnregistrer={enregistrerUnePesee} />
       {erreurEcriture && (
         <p class="message erreur echec-ecriture" role="alert">
-          La Pesée n’a pas été enregistrée sur l’appareil. Réessayez ; si le problème continue, fermez complètement
-          l’app puis rouvrez-la.
+          Rien n’a été enregistré sur l’appareil. Réessayez ; si le problème continue, fermez complètement l’app puis
+          rouvrez-la.
         </p>
       )}
     </div>

@@ -34,6 +34,29 @@ export function poidsTendance(pesees: readonly Pesee[], jour: JourIso): PoidsTen
   return { poidsKg: Math.round((somme / semaine.length) * 100) / 100, pesees: semaine.length }
 }
 
+export interface CourbePoids {
+  /** Les Pesées de la période. */
+  pesees: Pesee[]
+  /** Le Poids tendance de chaque jour, en suites de jours qui se suivent : la courbe s'interrompt quand il n'existe pas. */
+  tendance: Pesee[][]
+}
+
+/** De quoi tracer le poids du jour `debut` au jour `fin`, compris ; les Pesées d'avant comptent dans la tendance des premiers jours. */
+export function courbePoids(pesees: readonly Pesee[], debut: JourIso, fin: JourIso): CourbePoids {
+  const tendance: Pesee[][] = []
+  let suite: Pesee[] | undefined
+  for (let jour = debut; jour <= fin; jour = ajouterJours(jour, 1)) {
+    const duJour = poidsTendance(pesees, jour)
+    if (!duJour) {
+      suite = undefined
+      continue
+    }
+    if (!suite) tendance.push((suite = []))
+    suite.push({ jour, poidsKg: duJour.poidsKg })
+  }
+  return { pesees: pesees.filter((p) => debut <= p.jour && p.jour <= fin), tendance }
+}
+
 /** Le poids saisi (« 71,5 »), au dixième de kilo ; undefined s'il est illisible ou hors des bornes du Profil. */
 export function lirePoids(texte: string): number | undefined {
   const poids = lireNombre(texte)

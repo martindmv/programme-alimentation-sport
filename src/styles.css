@@ -1463,6 +1463,251 @@ button.reponse:hover:not(:disabled) {
   text-align: right;
 }
 
+/* Les trois périodes sur une ligne, au-dessus des graphiques qu'elles règlent. */
+.choix-periode {
+  flex-direction: row;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choix-periode label {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: var(--e-2) var(--e-3);
+  gap: var(--e-2);
+  white-space: nowrap;
+}
+
+.courbe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.choix-periode + .courbe {
+  margin-top: var(--e-3);
+}
+
+.courbe + .courbe {
+  margin-top: var(--e-5);
+}
+
+.courbe select {
+  width: 100%;
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+}
+
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.legende .cle {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--encre);
+}
+
+.legende .cle.ligne {
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.legende .cle.point {
+  width: 6px;
+  height: 6px;
+  background: var(--filet-fort);
+}
+
+.legende .cle.creux {
+  background: var(--blanc);
+  box-shadow: inset 0 0 0 2px var(--encre);
+}
+
+/*
+ * Graphiques à l'encre : le basilic reste aux actions, le jaune œuf au repas,
+ * les autres couleurs aux aliments.
+ */
+.graphique .lecture {
+  min-height: 3em; /* deux lignes : le graphique ne bouge pas quand on le parcourt */
+  color: var(--encre-douce);
+  font-size: var(--taille-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.graphique .lecture strong {
+  color: var(--encre);
+  font-size: var(--taille-m);
+}
+
+.graphique .lecture .date {
+  display: block;
+}
+
+.graphique .trace {
+  height: 220px;
+  cursor: crosshair;
+  /* Un doigt qui glisse de côté lit le graphique ; vers le haut ou le bas, il fait défiler l'écran. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.graphique svg {
+  display: block;
+  overflow: visible;
+}
+
+.graphique text {
+  fill: var(--encre-douce);
+  font-size: var(--taille-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.graphique .niveau {
+  stroke: var(--filet);
+}
+
+.graphique .repere {
+  stroke: var(--filet-fort);
+}
+
+.graphique path.ligne {
+  fill: none;
+  stroke: var(--encre);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graphique .points circle {
+  fill: var(--encre);
+  stroke: var(--blanc);
+  stroke-width: 1.5;
+}
+
+.graphique .points circle.creux {
+  fill: var(--blanc);
+  stroke: var(--encre);
+  stroke-width: 2;
+}
+
+.graphique .points.discrets circle {
+  fill: var(--filet-fort);
+  stroke: none;
+}
+
+.graphique .lu {
+  fill: var(--encre);
+  stroke: var(--blanc);
+  stroke-width: 2;
+}
+
+.suivi summary,
+.graphique summary {
+  min-height: 44px;
+  padding: var(--e-2) 0;
+  font-size: var(--taille-s);
+  cursor: pointer;
+}
+
+.graphique .chiffres {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.graphique dl {
+  margin: 0;
+  font-size: var(--taille-s);
+}
+
+.graphique dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-1) 0;
+}
+
+.graphique dt {
+  flex: none;
+  color: var(--encre-douce);
+}
+
+.graphique dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nouveau-releve {
+  align-self: flex-start;
+}
+
+.releves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.releves > li {
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.releve {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--e-4);
+}
+
+.releve dl {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.releve dl div {
+  display: flex;
+  gap: var(--e-3);
+}
+
+.releve dt {
+  flex: none;
+  width: 8rem;
+  color: var(--encre-douce);
+}
+
+.releve dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.saisie-mensurations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+
+.releves .confirmation p {
+  margin: 0 0 var(--e-3);
+}
+
 /* ———————————————————— Menu de la semaine ———————————————————— */
 
 .menu-semaine {

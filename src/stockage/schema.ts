@@ -21,6 +21,7 @@ export const MAGASIN_CUISSONS = 'cuissons'
 export const MAGASIN_PESEES = 'pesees'
 export const MAGASIN_BILANS = 'bilans'
 export const MAGASIN_RESERVE = 'reserve'
+export const MAGASIN_MENSURATIONS = 'mensurations'
 
 export const MIGRATIONS: readonly Migration[] = [
   // v1 : réglages de l'app, en clé-valeur (clé hors ligne).
@@ -65,6 +66,10 @@ export const MIGRATIONS: readonly Migration[] = [
   // v10 : les lots de portions mises en Réserve, par identifiant.
   (db) => {
     db.createObjectStore(MAGASIN_RESERVE, { keyPath: 'id' })
+  },
+  // v11 : les relevés de Mensurations, par jour.
+  (db) => {
+    db.createObjectStore(MAGASIN_MENSURATIONS, { keyPath: 'jour' })
   },
 ]
 
