@@ -206,7 +206,7 @@ describe('ouverture de la base', () => {
 
     const v2 = await ouvrir()
     expect(v2.version).toBe(VERSION_TEST)
-    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'bilans', 'cuissons', 'menus', 'pesees', 'peseesTest', 'profil', 'reglages', 'repasHorsPlan', 'repasManges', 'seances', 'seancesTest', 'sportsDeclares'])
+    expect([...v2.objectStoreNames].sort()).toEqual(['articlesCoches', 'bilans', 'cuissons', 'menus', 'pesees', 'peseesTest', 'profil', 'reglages', 'repasHorsPlan', 'repasManges', 'reserve', 'seances', 'seancesTest', 'sportsDeclares'])
     expect(await lireDernierExport(v2)).toBe('2026-12-01T08:00:00.000Z')
   })
 })

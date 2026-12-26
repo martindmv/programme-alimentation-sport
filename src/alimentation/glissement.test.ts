@@ -56,6 +56,7 @@ const menuDe = (batchs: BatchDuMenu[], reste: Partial<MenuSemaine> = {}): MenuSe
   jusquau: SAM2,
   batchs,
   repasNonCouverts: semaine.filter((r) => !batchs.some((b) => b.repas.some((x) => x.date === r.date && x.moment === r.moment))),
+  reserve: [],
   refusees: [],
   empreinte: '',
   valideLe: `${SAM}T09:00:00.000Z`,
@@ -67,7 +68,7 @@ const MENU = menuDe([
   batch(C, MER, semaine.slice(8)),
 ])
 
-const RIEN: Suivi = { repasHorsPlan: [], manges: [], cuissons: [] }
+const RIEN: Suivi = { repasHorsPlan: [], manges: [], cuissons: [], reserve: [] }
 const horsPlan = (...repasHorsPlan: RepasPrincipal[]): Suivi => ({ ...RIEN, repasHorsPlan })
 const mange = ({ date, moment }: RepasPrincipal, id?: string): RepasMange => ({
   date,
@@ -229,7 +230,7 @@ describe('Déclaration après coup', () => {
     const [a, b] = repasDe(suivi)
     expect(b![0]).toEqual(soir(LUN))
     expect(a!.at(-1)).toEqual(midi(MAR))
-    expect(portionDuRepas(suivreMenus([MENU], suivi), soir(LUN))).toMatchObject({ numero: 1, recette: { id: B } })
+    expect(portionDuRepas(suivreMenus([MENU], suivi), soir(LUN))).toMatchObject({ precision: 'portion 1 sur 4', recette: { id: B } })
   })
 
   it('un repas déclaré hors plan n’est plus mangé', () => {

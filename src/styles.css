@@ -421,6 +421,7 @@ button.bouton-mange.compact {
 
 input[type='text'],
 input[type='number'],
+input[type='date'],
 select {
   min-height: 48px;
   padding: 10px 14px;
@@ -435,6 +436,7 @@ select {
 
 input[type='text']:focus-visible,
 input[type='number']:focus-visible,
+input[type='date']:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--basilic);
   outline-offset: 1px;
@@ -1560,6 +1562,99 @@ button.reponse:hover:not(:disabled) {
   align-items: center;
   gap: var(--e-2);
   padding: var(--e-1) 0;
+}
+
+/* La Réserve : un lot par ligne, avec de quoi corriger le nombre de portions. */
+.reserve .lots {
+  list-style: none;
+  margin: var(--e-2) 0 0;
+  padding: 0;
+}
+
+.reserve .lots > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.reserve .compte {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserve .compte span {
+  flex: 1;
+}
+
+.reserve .compte button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+.reserve .correction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+}
+
+.reserve .correction p {
+  color: var(--basilic);
+  font-size: var(--taille-s);
+  font-weight: 600;
+}
+
+.reserve .correction button {
+  flex: none;
+}
+
+.reserve .ajout {
+  gap: var(--e-3);
+  margin-top: var(--e-3);
+}
+
+.reserve .ajout label {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.reserve .ajout label span {
+  flex: none;
+  width: 5.5rem;
+  font-weight: 650;
+}
+
+.reserve .ajout :is(select, input) {
+  flex: 1;
+  min-width: 0;
+}
+
+.plus-gros {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+  margin-top: var(--e-2);
+}
+
+.lots-gardes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  margin: 0;
+  padding: var(--e-3) 0;
+  border-top: 1px solid var(--filet);
+}
+
+.lots-gardes button {
+  flex: none;
 }
 
 button.bascule {

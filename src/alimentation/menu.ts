@@ -2,7 +2,7 @@ import { ajouterJours, jourDeLaSemaine, joursEntre, moisDuJour, type JourIso } f
 import type { Jour, LimiteDeFrequence, Profil } from '../profil/profil'
 import { RECETTES } from './base-recettes'
 import { INGREDIENTS, type IdIngredient } from './catalogue-ingredients'
-import { estRecetteExclue, ingredientsLimites, legumesPossibles } from './correspondance'
+import { estIngredientExclu, estRecetteExclue, ingredientsLimites, legumesPossibles } from './correspondance'
 import { estDeSaison, type Mois } from './ingredients'
 import type { MomentRepas } from './journee'
 import { calculerObjectifNutritionnel, type DonneesObjectif, type ObjectifNutritionnel } from './objectif'
@@ -19,6 +19,9 @@ import { BATCH_MIN, aProduitFrais, type Recette } from './recettes'
  * - chaque portion est mangée dans les FRIGO_MAX_JOURS jours qui suivent la
  *   Date limite de cuisson, ou moins si la Recette se garde moins longtemps.
  *
+ * Les derniers repas de la semaine sont d'abord couverts par la Réserve, s'il y
+ * a de quoi (voir PORTIONS_RESERVE_MAX et suivants) ; les Batchs font le reste.
+ *
  * Le reste est une affaire de coûts (COUTS) : on retient le Menu le moins
  * coûteux. La saison en fait partie : elle départage, elle n'écarte rien.
  */
@@ -31,6 +34,18 @@ export const ECART_REPETITION_JOURS = 14
 
 /** La taille à partir de laquelle un Batch vaut vraiment le temps passé en cuisine. */
 export const BATCH_PREFERE = 4
+
+/** Un Menu prend au plus tant de portions dans la Réserve : l'équivalent d'un Batch de moins à cuisiner. */
+export const PORTIONS_RESERVE_MAX = 4
+
+/** Au-delà de 3 mois au congélateur, une portion perd en goût : le Menu ne la propose plus. */
+export const GARDE_RESERVE_JOURS = 90
+
+/** Un Batch plus gros n'est suggéré que si la Réserve compte moins de portions que cela. */
+export const RESERVE_BASSE = 4
+
+/** Ce qu'un Batch plus gros ajoute, pour la Réserve. */
+export const PORTIONS_POUR_LA_RESERVE = 2
 
 /** Nombre de jours après les courses où un produit frais se cuisine encore sans passer par le congélateur. */
 export const FRAIS_MAX_JOURS = { viande: 2, poisson: 1 } as const
@@ -56,6 +71,11 @@ const COUTS = {
   horsSaison: 10,
   /** Le hasard, pour ne pas proposer toujours les mêmes Menus : il départage, il ne l'emporte sur rien. */
   hasard: 3,
+  /**
+   * Un repas couvert par la Réserve : moins de cuisine et de courses. Moins fort
+   * que `portionEnTrop` : on ne congèle pas des portions neuves pour en sortir d'anciennes.
+   */
+  portionDeReserve: -30,
 } as const
 
 /** Au-delà, la recherche s'arrête sur le meilleur Menu trouvé. */
@@ -80,6 +100,36 @@ export interface BatchDuMenu {
   dateLimiteCuisson: JourIso
 }
 
+/** Des portions de la Réserve qui couvrent des Repas principaux du Menu ; elles viennent d'un même lot. */
+export interface PortionsDeReserve {
+  /** L'identifiant du lot (voir reserve.ts). */
+  lot: string
+  recette: string
+  legumes: IdIngredient[]
+  /** Les Repas principaux couverts, dans l'ordre : un par portion. */
+  repas: RepasPrincipal[]
+}
+
+/** Un lot de la Réserve tel qu'un Menu peut y puiser. */
+export interface LotDisponible {
+  id: string
+  recette: string
+  legumes: readonly IdIngredient[]
+  cuisineLe: JourIso
+  congeleLe: JourIso
+  /** Les portions que personne d'autre n'attend. */
+  portions: number
+}
+
+/** Ce que la Réserve offre à un Menu. */
+export interface ReservePourMenu {
+  lots: readonly LotDisponible[]
+  /** Les portions de la Réserve que servent les autres Menus validés : leur Recette ne revient pas trop tôt. */
+  servies: readonly Pick<PortionsDeReserve, 'recette' | 'repas'>[]
+}
+
+const RESERVE_VIDE: ReservePourMenu = { lots: [], servies: [] }
+
 /** Un Menu de la semaine, proposé tant que `valideLe` est absent, figé ensuite. */
 export interface MenuSemaine {
   /** Le jour des courses ; il identifie le Menu. */
@@ -87,6 +137,10 @@ export interface MenuSemaine {
   /** Le jour des courses suivant, que ce Menu couvre jusqu'au déjeuner. */
   jusquau: JourIso
   batchs: BatchDuMenu[]
+  /** Ce que couvre la Réserve ; absent des Menus d'avant son arrivée. */
+  reserve?: PortionsDeReserve[]
+  /** Les lots de la Réserve que l'utilisateur garde pour un autre Menu. */
+  lotsGardes?: string[]
   /** Les Repas principaux qu'aucun Batch ne peut couvrir en respectant le Profil. */
   repasNonCouverts: RepasPrincipal[]
   /** Les Recettes écartées par « Proposer autre chose ». */
@@ -123,6 +177,7 @@ export interface ContexteMenu {
   repas: readonly RepasPrincipal[]
   /** Les Batchs des autres Menus validés. */
   historique: readonly BatchDuMenu[]
+  reserve: ReservePourMenu
   recettes: readonly Recette[]
 }
 
@@ -143,6 +198,11 @@ export function repasDeLaSemaine(dateCourses: JourIso, jusquau: JourIso): RepasP
     if (date !== jusquau) repas.push({ date, moment: 'diner' })
   }
   return repas
+}
+
+/** Tous les Repas principaux que couvre un Menu, par un Batch ou par la Réserve. */
+export function repasCouverts({ batchs, reserve = [] }: Pick<MenuSemaine, 'batchs' | 'reserve'>): RepasPrincipal[] {
+  return [...batchs, ...reserve].flatMap((b) => b.repas)
 }
 
 export function memeRepas(a: RepasPrincipal, b: RepasPrincipal): boolean {
@@ -178,39 +238,102 @@ export function contexteMenu({
   dateCourses,
   repasHorsPlan,
   menus,
+  reserve = RESERVE_VIDE,
   recettes = RECETTES,
 }: {
   profil: PreferencesMenu & Pick<Profil, 'jourDesCourses'>
   dateCourses: JourIso
   repasHorsPlan: readonly RepasPrincipal[]
   menus: readonly MenuSemaine[]
+  reserve?: ReservePourMenu
   recettes?: readonly Recette[]
 }): ContexteMenu {
   const jusquau = coursesSuivantes(dateCourses, profil.jourDesCourses)
-  const historique = menus.filter((m) => m.valideLe !== undefined && m.dateCourses !== dateCourses).flatMap((m) => m.batchs)
-  const pris = [...repasHorsPlan, ...historique.flatMap((b) => b.repas)]
+  const autres = menus.filter((m) => m.valideLe !== undefined && m.dateCourses !== dateCourses)
+  const pris = [...repasHorsPlan, ...autres.flatMap(repasCouverts)]
   return {
     profil,
     dateCourses,
     jusquau,
     repas: repasDeLaSemaine(dateCourses, jusquau).filter((r) => !pris.some((p) => memeRepas(p, r))),
-    historique,
+    historique: autres.flatMap((m) => m.batchs),
+    reserve,
     recettes,
   }
 }
 
-function empreinte({ profil, jusquau, repas, historique }: ContexteMenu): string {
+function empreinte({ profil, jusquau, repas, historique, reserve }: ContexteMenu): string {
   return JSON.stringify([
     profil.modifieLe,
     jusquau,
     repas.map((r) => `${r.date} ${r.moment}`),
     historique.map((b) => `${b.recette} ${b.dateLimiteCuisson}`),
+    reserve.lots.map((l) => `${l.id} ${l.portions}`),
+    reserve.servies.map((s) => `${s.recette} ${s.repas[0]?.date}`),
   ])
 }
 
-/** La proposition tient compte du Profil, des Repas hors plan et des Menus validés tels qu'ils sont maintenant. */
+/** La proposition tient compte du Profil, des Repas hors plan, de la Réserve et des Menus validés tels qu'ils sont maintenant. */
 export function estAJour(menu: MenuSemaine, contexte: ContexteMenu): boolean {
   return menu.empreinte === empreinte(contexte)
+}
+
+// ———————————————————— Puiser dans la Réserve ————————————————————
+
+/** Un lot congelé depuis plus de GARDE_RESERVE_JOURS jours est à manger vite, hors Menu. */
+export function estTropVieux({ congeleLe }: Pick<LotDisponible, 'congeleLe'>, jour: JourIso): boolean {
+  return joursEntre(congeleLe, jour) > GARDE_RESERVE_JOURS
+}
+
+const tropProche = (a: JourIso, b: JourIso) => Math.abs(joursEntre(a, b)) < ECART_REPETITION_JOURS
+
+/**
+ * Couvre jusqu'à `max` des derniers repas de la semaine avec la Réserve, les
+ * portions les plus anciennes d'abord. Jamais le jour des courses : une portion
+ * se décongèle la veille. Une Recette cuisinée ou mangée il y a moins de
+ * ECART_REPETITION_JOURS jours attend un Menu suivant, comme pour un Batch. Les
+ * Limites de fréquence, elles, ont déjà compté le Batch d'où vient la portion.
+ */
+function puiserDansLaReserve(
+  { profil, dateCourses, repas, historique, reserve, recettes }: ContexteMenu,
+  max: number,
+  lotsGardes: readonly string[],
+): PortionsDeReserve[] {
+  if (!profil.congelateur) return []
+  const lots = reserve.lots
+    .filter((lot) => {
+      const recette = trouverRecette(lot.recette, recettes)
+      return (
+        recette !== undefined &&
+        !lotsGardes.includes(lot.id) &&
+        !estTropVieux(lot, dateCourses) &&
+        !estRecetteExclue(recette, profil.exclusions) &&
+        !lot.legumes.some((id) => estIngredientExclu(id, profil.exclusions))
+      )
+    })
+    .sort((a, b) => (a.congeleLe < b.congeleLe ? -1 : a.congeleLe > b.congeleLe ? 1 : 0))
+    .map((lot) => ({ lot, restantes: lot.portions, repas: [] as RepasPrincipal[] }))
+
+  const convient = ({ lot, restantes }: (typeof lots)[number], { date }: RepasPrincipal) =>
+    restantes > 0 &&
+    !tropProche(lot.cuisineLe, date) &&
+    !historique.some((b) => b.recette === lot.recette && tropProche(b.dateLimiteCuisson, date)) &&
+    !reserve.servies.some((s) => s.recette === lot.recette && s.repas.some((r) => tropProche(r.date, date)))
+
+  // Du dernier repas vers le premier : la Réserve ferme la semaine, sans trou.
+  const possibles = repas.filter((r) => r.date > dateCourses).reverse()
+  let courant: (typeof lots)[number] | undefined
+  for (const r of possibles.slice(0, max)) {
+    // Les portions d'un même lot se mangent à la suite.
+    if (!courant || !convient(courant, r)) courant = lots.find((l) => convient(l, r))
+    if (!courant) break
+    courant.repas.unshift(r)
+    courant.restantes--
+  }
+  return lots
+    .filter((l) => l.repas.length > 0)
+    .sort((a, b) => repas.indexOf(a.repas[0]!) - repas.indexOf(b.repas[0]!))
+    .map((l) => ({ lot: l.lot.id, recette: l.lot.recette, legumes: [...l.lot.legumes], repas: l.repas }))
 }
 
 // ———————————————————— Placer un Batch ————————————————————
@@ -362,18 +485,19 @@ function respecteLimite(
   })
 }
 
-/** Le Batch peut côtoyer les autres du Menu et ceux des Menus déjà validés. */
+/** Le Batch peut côtoyer les autres du Menu, ses portions de la Réserve, et les Menus déjà validés. */
 function estCompatible(
   batch: BatchDuMenu,
   autresDuMenu: readonly BatchDuMenu[],
-  { profil, historique, recettes }: ContexteMenu,
+  reserveDuMenu: readonly PortionsDeReserve[],
+  { profil, historique, reserve, recettes }: ContexteMenu,
 ): boolean {
   const autres = [...autresDuMenu, ...historique]
-  const repetee = autres.some(
-    (b) =>
-      b.recette === batch.recette &&
-      Math.abs(joursEntre(b.dateLimiteCuisson, batch.dateLimiteCuisson)) < ECART_REPETITION_JOURS,
-  )
+  const repetee =
+    autres.some((b) => b.recette === batch.recette && tropProche(b.dateLimiteCuisson, batch.dateLimiteCuisson)) ||
+    [...reserveDuMenu, ...reserve.servies].some(
+      (s) => s.recette === batch.recette && s.repas.some((r) => tropProche(r.date, batch.dateLimiteCuisson)),
+    )
   if (repetee) return false
   const poisson = (b: BatchDuMenu) => estPoisson(trouverRecette(b.recette, recettes)!)
   if (poisson(batch) && autresDuMenu.some(poisson)) return false
@@ -402,7 +526,7 @@ function coutBatch({ recette, frais, poisson }: Candidate, batch: BatchDuMenu, d
 export interface OptionsProposition {
   /** Un nombre de 0 à 1 (exclu), pour varier les Menus. */
   hasard?: () => number
-  /** La proposition que celle-ci remplace : on garde ses Recettes si possible, et ses refus. */
+  /** La proposition que celle-ci remplace : on garde ses Recettes et ses Batchs agrandis si possible, et ses refus. */
   precedente?: MenuSemaine
 }
 
@@ -416,6 +540,7 @@ export function proposerMenu(
 ): MenuSemaine {
   const { dateCourses, repas } = contexte
   const refusees = precedente?.refusees ?? []
+  const lotsGardes = precedente?.lotsGardes ?? []
   const possibles = candidates(contexte)
   const gardees = new Set(precedente?.batchs.map((b) => b.recette))
   const envie = new Map(
@@ -424,14 +549,57 @@ export function proposerMenu(
       (gardees.has(id) ? 0 : hasard() * COUTS.hasard) + (refusees.includes(id) ? COUTS.refusee : 0),
     ]),
   )
+
+  // Le plus de portions de la Réserve d'abord ; moins, si les Batchs s'en trouvent mieux.
+  let meilleur: (Couverture & { reserve: PortionsDeReserve[] }) | undefined
+  const essayees = new Set<number>()
+  for (let max = PORTIONS_RESERVE_MAX; max >= 0; max--) {
+    const reserve = puiserDansLaReserve(contexte, max, lotsGardes)
+    const servis = reserve.flatMap((r) => r.repas)
+    if (essayees.has(servis.length)) continue
+    essayees.add(servis.length)
+    const reste = repas.filter((r) => !servis.some((s) => memeRepas(s, r)))
+    const gain = servis.length * COUTS.portionDeReserve
+    const essai = couvrirParDesBatchs(reste, reserve, possibles, envie, contexte, (meilleur?.cout ?? Infinity) - gain)
+    if (essai) meilleur = { ...essai, cout: essai.cout + gain, reserve }
+  }
+
+  return {
+    dateCourses,
+    jusquau: contexte.jusquau,
+    batchs: meilleur!.batchs.map((batch) => {
+      const agrandi = precedente?.batchs.some((b) => b.recette === batch.recette && estAgrandi(b))
+      return agrandi && peutGrandir(batch, contexte) ? agrandir(batch) : batch
+    }),
+    reserve: meilleur!.reserve,
+    ...(lotsGardes.length > 0 && { lotsGardes: [...lotsGardes] }),
+    repasNonCouverts: meilleur!.nonCouverts,
+    refusees: [...refusees],
+    empreinte: empreinte(contexte),
+  }
+}
+
+interface Couverture {
+  cout: number
+  batchs: BatchDuMenu[]
+  nonCouverts: RepasPrincipal[]
+}
+
+/** Les Batchs les moins coûteux pour ces repas, à côté de ce que couvre la Réserve ; undefined s'ils coûtent `plafond` ou plus. */
+function couvrirParDesBatchs(
+  repas: readonly RepasPrincipal[],
+  reserve: readonly PortionsDeReserve[],
+  possibles: readonly Candidate[],
+  envie: ReadonlyMap<string, number>,
+  contexte: ContexteMenu,
+  plafond: number,
+): Couverture | undefined {
+  const { dateCourses } = contexte
   const parId = new Map(possibles.map((c) => [c.recette.id, c]))
   const tailleMax = Math.max(0, ...possibles.map((c) => c.recette.batchMax))
 
-  let meilleur: { cout: number; batchs: BatchDuMenu[]; nonCouverts: RepasPrincipal[] } = {
-    cout: Infinity,
-    batchs: [],
-    nonCouverts: [...repas],
-  }
+  let meilleur: Couverture | undefined
+  const aBattre = () => meilleur?.cout ?? plafond
   let etapes = 0
   // Sans aucune Recette de poisson possible, son absence ne coûte rien.
   const sansPoisson = possibles.some((c) => c.poisson) ? COUTS.sansPoisson : 0
@@ -439,18 +607,18 @@ export function proposerMenu(
   /**
    * Couvre les repas à partir du i-ième, le moins coûteux d'abord. Le manque de
    * poisson est compté d'avance et rendu par le Batch de poisson : `minimum` est
-   * ce que coûtera au moins le Menu, et l'on abandonne s'il ne bat pas `meilleur`.
+   * ce que coûtera au moins le Menu, et l'on abandonne s'il ne bat pas `aBattre`.
    */
   const explorer = (i: number, batchs: BatchDuMenu[], nonCouverts: RepasPrincipal[], cout: number): void => {
     const avecPoisson = batchs.some((b) => parId.get(b.recette)!.poisson)
     const fini = i === repas.length
     const minimum = avecPoisson || fini ? cout : cout - sansPoisson
-    if (minimum >= meilleur.cout) return
+    if (minimum >= aBattre()) return
     if (fini) {
       meilleur = { cout, batchs, nonCouverts }
       return
     }
-    if (etapes++ >= ETAPES_MAX && meilleur.cout < Infinity) return
+    if (etapes++ >= ETAPES_MAX && aBattre() < Infinity) return
 
     const conserveAvant = batchs.some((b) => !parId.get(b.recette)!.frais)
     const legumes = batchs.flatMap((b) => b.legumes)
@@ -459,7 +627,7 @@ export function proposerMenu(
       const couverts = repas.slice(i, i + n)
       for (const candidate of possibles) {
         const batch = placer(candidate, couverts, batchs.length === 0, legumes, contexte)
-        if (!batch || !estCompatible(batch, batchs, contexte)) continue
+        if (!batch || !estCompatible(batch, batchs, reserve, contexte)) continue
         suites.push({
           batch,
           cout:
@@ -478,15 +646,7 @@ export function proposerMenu(
     explorer(i + 1, batchs, [...nonCouverts, repas[i]!], cout + COUTS.repasNonCouvert)
   }
   explorer(0, [], [], sansPoisson)
-
-  return {
-    dateCourses,
-    jusquau: contexte.jusquau,
-    batchs: meilleur.batchs,
-    repasNonCouverts: meilleur.nonCouverts,
-    refusees: [...refusees],
-    empreinte: empreinte(contexte),
-  }
+  return meilleur
 }
 
 // ———————————————————— Modifier la proposition ————————————————————
@@ -512,7 +672,7 @@ export function remplacerBatch(
   const suites = candidates(contexte).flatMap((candidate) => {
     if (candidate.recette.id === actuel.recette) return []
     const batch = placer(candidate, actuel.repas, index === 0, autres.flatMap((b) => b.legumes), contexte)
-    if (!batch || !estCompatible(batch, autres, contexte)) return []
+    if (!batch || !estCompatible(batch, autres, menu.reserve ?? [], contexte)) return []
     const cout =
       coutBatch(candidate, batch, contexte.dateCourses) +
       hasard() * COUTS.hasard +
@@ -543,6 +703,63 @@ export function changerLegume(
     ...menu,
     batchs: menu.batchs.map((b, i) =>
       i === index ? { ...b, legumes: b.legumes.map((l, j) => (j === emplacement ? legume : l)) } : b,
+    ),
+  }
+}
+
+/** « Garder pour un autre Menu » : refait la proposition sans ce lot de la Réserve, en gardant ses Recettes si possible. */
+export function garderLot(menu: MenuSemaine, lot: string, contexte: ContexteMenu, hasard?: () => number): MenuSemaine {
+  return proposerMenu(contexte, { hasard, precedente: { ...menu, lotsGardes: [...(menu.lotsGardes ?? []), lot] } })
+}
+
+/** Remet à disposition du Menu tous les lots gardés pour un autre. */
+export function reprendreLots(menu: MenuSemaine, contexte: ContexteMenu, hasard?: () => number): MenuSemaine {
+  return proposerMenu(contexte, { hasard, precedente: { ...menu, lotsGardes: [] } })
+}
+
+// ———————————————————— Cuisiner plus pour la Réserve ————————————————————
+
+const taillePrevue = (batch: BatchDuMenu) => Math.max(BATCH_MIN, batch.repas.length)
+
+/** Le Batch a été agrandi pour la Réserve : il fait plus de portions que ses repas n'en demandent. */
+export function estAgrandi(batch: BatchDuMenu): boolean {
+  return batch.portions > taillePrevue(batch)
+}
+
+function peutGrandir(batch: BatchDuMenu, { profil, recettes }: ContexteMenu): boolean {
+  const recette = trouverRecette(batch.recette, recettes)
+  return (
+    profil.congelateur &&
+    recette !== undefined &&
+    recette.congelable &&
+    batch.portions + PORTIONS_POUR_LA_RESERVE <= recette.batchMax
+  )
+}
+
+const agrandir = (batch: BatchDuMenu): BatchDuMenu => ({ ...batch, portions: batch.portions + PORTIONS_POUR_LA_RESERVE })
+
+/**
+ * Le Batch de cette proposition qui se prête le mieux à en cuisiner plus : sa
+ * Recette se congèle bien, et c'est celle qui demande le moins de Temps actif.
+ * undefined si la Réserve est assez fournie, ou si ce Menu la remplit déjà.
+ */
+export function batchAAgrandir(menu: MenuSemaine, contexte: ContexteMenu): number | undefined {
+  const enReserve = contexte.reserve.lots
+    .filter((l) => !estTropVieux(l, contexte.dateCourses))
+    .reduce((somme, l) => somme + l.portions, 0)
+  if (enReserve >= RESERVE_BASSE || menu.batchs.some((b) => b.portions > b.repas.length)) return undefined
+  const tempsActif = (i: number) => trouverRecette(menu.batchs[i]!.recette, contexte.recettes)!.tempsActifMin
+  return menu.batchs
+    .flatMap((batch, i) => (peutGrandir(batch, contexte) ? [i] : []))
+    .sort((a, b) => tempsActif(a) - tempsActif(b))[0]
+}
+
+/** Cuisine PORTIONS_POUR_LA_RESERVE portions de plus dans ce Batch, ou revient à ce que demandent ses repas. */
+export function changerTailleBatch(menu: MenuSemaine, index: number, plusGros: boolean): MenuSemaine {
+  return {
+    ...menu,
+    batchs: menu.batchs.map((b, i) =>
+      i !== index ? b : plusGros ? agrandir(b) : { ...b, portions: taillePrevue(b) },
     ),
   }
 }

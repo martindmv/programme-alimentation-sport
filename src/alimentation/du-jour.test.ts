@@ -43,7 +43,7 @@ const MENU: MenuSemaine = {
 }
 
 const profil = profilExemple()
-const RIEN: Suivi = { repasHorsPlan: [], manges: [], cuissons: [] }
+const RIEN: Suivi = { repasHorsPlan: [], manges: [], cuissons: [], reserve: [] }
 const journee = (date: string, suivi: Suivi = RIEN, menus = [MENU], sports: SportDeclare[] = []) =>
   journeeDuJour({ profil, menus, suivi, sports, jour: date })
 const repas = (j: Journee, id: string) => j.repas.find((r) => r.id === id)!

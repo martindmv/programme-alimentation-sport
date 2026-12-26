@@ -9,41 +9,52 @@ import {
   suivreMenus,
   surplusDuBatch,
   type BatchSuivi,
+  type LotReserve,
   type Suivi,
 } from '../alimentation/glissement'
 import { estDeSaison } from '../alimentation/ingredients'
 import { conseilCuisson, cuissonUnJourDeSport, nomsDesSports } from '../alimentation/jour-de-sport'
 import {
+  PORTIONS_POUR_LA_RESERVE,
+  batchAAgrandir,
   changerLegume,
+  changerTailleBatch,
   contexteMenu,
   datesDeCourses,
   estAJour,
+  estAgrandi,
+  garderLot,
   memeRepas,
   menuEnCours,
   proposerMenu,
   remplacerBatch,
+  repasCouverts,
   repasDeLaSemaine,
+  reprendreLots,
   validerMenu,
   type BatchDuMenu,
   type ContexteMenu,
   type MenuSemaine,
+  type PortionsDeReserve,
   type RepasPrincipal,
 } from '../alimentation/menu'
+import { reservePourMenu } from '../alimentation/reserve'
 import { valeursParPortion } from '../alimentation/recettes'
 import { Bouton } from '../composants/bouton'
 import { ChoixSemaine } from '../composants/choix-semaine'
 import { Chargement, Erreur, EtatVide } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
-import { jourDeLaSemaine, moisDuJour, versDate, versJour, type JourIso } from '../dates'
+import { ajouterJours, jourDeLaSemaine, moisDuJour, versDate, versJour, type JourIso } from '../dates'
 import type { SportDeclare } from '../entrainement/jours-suggeres'
 import { formaterDate, formaterJour, formaterNombre } from '../format'
 import type { Profil } from '../profil/profil'
 import { baseApp } from '../stockage/base-app'
 import { enregistrerMenu, lireMenus } from '../stockage/menus'
 import { lireSportsDeclares } from '../stockage/sports'
-import { declarerRepasHorsPlan, lireSuivi } from '../stockage/suivi'
+import { declarerRepasHorsPlan, enregistrerLot, lireSuivi } from '../stockage/suivi'
 import { RepasHorsPlan, libelleGlissement, libelleRepas, libelleSurplus } from './repas-hors-plan'
 import { useRepriseUnAutreJour } from './reprise'
+import { Reserve } from './reserve'
 
 interface Donnees {
   aujourdhui: JourIso
@@ -59,13 +70,19 @@ interface Donnees {
 const menuAffiche = ({ menus, date }: Donnees) => menus.find((m) => m.dateCourses === date)
 
 const contexteDe = (profil: Profil, { menus, suivi, date }: Donnees) =>
-  contexteMenu({ profil, dateCourses: date, repasHorsPlan: suivi.repasHorsPlan, menus })
+  contexteMenu({
+    profil,
+    dateCourses: date,
+    repasHorsPlan: suivi.repasHorsPlan,
+    menus,
+    reserve: reservePourMenu(menus, suivi),
+  })
 
 function remplacerMenu(donnees: Donnees, menu: MenuSemaine): Donnees {
   return { ...donnees, menus: [...donnees.menus.filter((m) => m.dateCourses !== menu.dateCourses), menu] }
 }
 
-/** Propose un Menu pour la date affichée s'il n'y en a pas, ou si le Profil ou les Repas hors plan ont changé depuis. */
+/** Propose un Menu pour la date affichée s'il n'y en a pas, ou si le Profil, les Repas hors plan ou la Réserve ont changé depuis. */
 function actualiser(profil: Profil, donnees: Donnees): Donnees {
   const menu = menuAffiche(donnees)
   if (menu?.valideLe !== undefined) return donnees
@@ -163,7 +180,13 @@ export function Menu({ profil }: { profil: Profil }) {
     const { suivi: suite, cuissons } = declarerHorsPlan(menus, suivi, repas, horsPlan, aujourdhui)
     if (!(await ecrire(async () => declarerRepasHorsPlan(await baseApp(), repas, horsPlan, cuissons)))) return undefined
     afficher({ ...donnees, suivi: suite })
-    return libelleGlissement(suivreMenus(menus, suivi), suivreMenus(menus, suite), horsPlan, profil.congelateur)
+    return libelleGlissement(suivreMenus(menus, suivi), suivreMenus(menus, suite), horsPlan, profil.congelateur, aujourdhui)
+  }
+
+  const garderLotReserve = async (lot: LotReserve): Promise<boolean> => {
+    if (!(await ecrire(async () => enregistrerLot(await baseApp(), lot)))) return false
+    afficher({ ...donnees, suivi: { ...suivi, reserve: [...suivi.reserve.filter((l) => l.id !== lot.id), lot] } })
+    return true
   }
 
   const enCours = menuEnCours(aujourdhui, menus)?.dateCourses
@@ -176,6 +199,9 @@ export function Menu({ profil }: { profil: Profil }) {
         enCours={enCours}
         onChoisir={(date) => afficher({ ...donnees, date })}
       />
+      {(profil.congelateur || suivi.reserve.length > 0) && (
+        <Reserve menus={menus} suivi={suivi} aujourdhui={aujourdhui} onLot={garderLotReserve} />
+      )}
       {menu.valideLe !== undefined ? (
         <MenuValide
           key={menu.dateCourses}
@@ -267,6 +293,9 @@ function MenuValide({
         {menu.batchs.map((batch, i) => (
           <Batch key={i} batch={batch} menu={menu} congelateur={congelateur} sports={sports} aujourdhui={aujourdhui} />
         ))}
+        {menu.reserve.map((portions) => (
+          <DeLaReserve key={portions.lot} portions={portions} />
+        ))}
       </ol>
       <RepasNonCouverts menu={menu} />
     </section>
@@ -298,11 +327,17 @@ function Proposition({
   const [reponse, setReponse] = useState<{ index: number; trouve: boolean } | null>(null)
   const [enCours, setEnCours] = useState(false)
   const inconnus = ingredientsInconnus(profil)
+  const aAgrandir = batchAAgrandir(menu, contexte)
 
   const remplacer = (index: number) => {
     const nouveau = remplacerBatch(menu, index, contexte)
     setReponse({ index, trouve: nouveau !== undefined })
     if (nouveau) onModifier(nouveau)
+  }
+
+  const modifier = (nouveau: MenuSemaine) => {
+    setReponse(null)
+    onModifier(nouveau)
   }
 
   const agir = async (action: () => Promise<unknown>) => {
@@ -328,7 +363,7 @@ function Proposition({
       />
       <section aria-labelledby="titre-menu">
         <TitreMenu menu={menu} />
-        {menu.batchs.length > 0 && (
+        {repasCouverts(menu).length > 0 && (
           <ol class="batchs">
             {menu.batchs.map((batch, i) => (
               <Batch
@@ -344,6 +379,28 @@ function Proposition({
                   profil={profil}
                   onChoisir={(emplacement, legume) => onModifier(changerLegume(menu, i, emplacement, legume))}
                 />
+                {i === aAgrandir && (
+                  <div class="plus-gros">
+                    <p>Cette Recette se congèle bien.</p>
+                    <Bouton
+                      variante="secondaire"
+                      disabled={enCours}
+                      onClick={() => modifier(changerTailleBatch(menu, i, true))}
+                    >
+                      En cuisiner {PORTIONS_POUR_LA_RESERVE} de plus pour la Réserve
+                    </Bouton>
+                  </div>
+                )}
+                {estAgrandi(batch) && (
+                  <Bouton
+                    variante="discret"
+                    class="autre-batch"
+                    disabled={enCours}
+                    onClick={() => modifier(changerTailleBatch(menu, i, false))}
+                  >
+                    Ne pas en cuisiner plus pour la Réserve
+                  </Bouton>
+                )}
                 <Bouton variante="secondaire" class="autre-batch" disabled={enCours} onClick={() => remplacer(i)}>
                   Proposer autre chose
                 </Bouton>
@@ -356,7 +413,27 @@ function Proposition({
                 )}
               </Batch>
             ))}
+            {menu.reserve?.map((portions) => (
+              <DeLaReserve key={portions.lot} portions={portions}>
+                <Bouton
+                  variante="secondaire"
+                  class="autre-batch"
+                  disabled={enCours}
+                  onClick={() => modifier(garderLot(menu, portions.lot, contexte))}
+                >
+                  Garder pour un autre Menu
+                </Bouton>
+              </DeLaReserve>
+            ))}
           </ol>
+        )}
+        {menu.lotsGardes && (
+          <p class="lots-gardes">
+            Des portions de la Réserve attendent un autre Menu.
+            <Bouton variante="discret" disabled={enCours} onClick={() => modifier(reprendreLots(menu, contexte))}>
+              Les proposer
+            </Bouton>
+          </p>
         )}
         <RepasNonCouverts menu={menu} />
         {inconnus.length > 0 && (
@@ -365,7 +442,7 @@ function Proposition({
             préférences du Profil n’écartent rien. <a href="#/reglages">Modifier le Profil</a>
           </p>
         )}
-        {menu.batchs.length > 0 && (
+        {repasCouverts(menu).length > 0 && (
           <div class="validation">
             <p class="discret">Une fois validé, le Menu est figé et donne la Liste de courses.</p>
             <Bouton enCours={enCours} onClick={() => void agir(onValider)}>
@@ -384,6 +461,11 @@ function TitreMenu({ menu }: { menu: MenuSemaine }) {
       Du {formaterJour(versDate(menu.dateCourses))} au {formaterJour(versDate(menu.jusquau))}
     </h2>
   )
+}
+
+/** « du samedi 26 au soir au lundi 28 à midi », ou le seul repas couvert. */
+function libellePeriode(repas: readonly RepasPrincipal[]): string {
+  return repas.length > 1 ? `du ${libelleRepas(repas[0]!)} au ${libelleRepas(repas.at(-1)!)}` : libelleRepas(repas[0]!)
 }
 
 /** Sous ce poids par portion, un ingrédient (huile, épices, ail…) n'est pas cité dans le résumé du Batch. */
@@ -406,13 +488,7 @@ function Batch({
 }) {
   const recette = recetteDuBatch(batch)
   const { kcal, proteinesG } = valeursParPortion(recette, batch.legumes)
-  // Sans repas si tous ceux qu'il devait couvrir sont des Repas hors plan.
-  const [premier, dernier] = [batch.repas[0], batch.repas.at(-1)]
   const surplus = surplusDuBatch(batch, congelateur)
-  const aliments: IdIngredient[] = [
-    ...recette.ingredients.filter((q) => q.g >= INGREDIENT_CITE_MIN_G).map((q) => q.ingredient),
-    ...batch.legumes,
-  ]
   const cuisson = formaterJour(versDate(batch.dateLimiteCuisson))
   const jourDeSport = cuissonUnJourDeSport(batch, menu, sports, aujourdhui)
   return (
@@ -420,11 +496,15 @@ function Batch({
       <h3>{recette.nom}</h3>
       <p>
         <strong>{batch.portions} portions</strong>
-        {premier &&
-          dernier &&
-          `, ${batch.repas.length > 1 ? `du ${libelleRepas(premier)} au ${libelleRepas(dernier)}` : libelleRepas(premier)}`}
+        {/* Sans repas si tous ceux qu'il devait couvrir sont des Repas hors plan. */}
+        {batch.repas.length > 0 && `, ${libellePeriode(batch.repas)}`}
       </p>
       {surplus && <p>{libelleSurplus(surplus)}</p>}
+      {batch.congelees && (
+        <p>
+          {batch.congelees} portion{batch.congelees > 1 && 's'} en Réserve
+        </p>
+      )}
       <p>
         {batch.cuisineLe !== undefined
           ? `Cuisiné ${cuisson}`
@@ -438,18 +518,55 @@ function Batch({
           {conseilCuisson(jourDeSport.laVeille)}
         </p>
       )}
-      <ul class="aliments">
-        {aliments.map((id) => (
-          <li key={id}>
-            <Pastille aliment={INGREDIENTS[id].nom} />
-            {INGREDIENTS[id].nom}
-          </li>
-        ))}
-      </ul>
+      <AlimentsPrincipaux portion={batch} />
       <p class="discret">
         {recette.tempsActifMin} min de Temps actif
         {recette.tempsPassifMin > 0 && `, puis ${recette.tempsPassifMin} min de cuisson sans surveillance`}. Par
         portion : {formaterNombre(kcal)} kcal, {formaterNombre(proteinesG)} g de protéines.
+      </p>
+      {children}
+    </li>
+  )
+}
+
+function AlimentsPrincipaux({ portion }: { portion: Pick<BatchDuMenu, 'recette' | 'legumes'> }) {
+  const aliments: IdIngredient[] = [
+    ...recetteDuBatch(portion).ingredients.filter((q) => q.g >= INGREDIENT_CITE_MIN_G).map((q) => q.ingredient),
+    ...portion.legumes,
+  ]
+  return (
+    <ul class="aliments">
+      {aliments.map((id) => (
+        <li key={id}>
+          <Pastille aliment={INGREDIENTS[id].nom} />
+          {INGREDIENTS[id].nom}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Des repas couverts par la Réserve : rien à acheter ni à cuisiner, seulement à décongeler. */
+function DeLaReserve({ portions, children }: { portions: PortionsDeReserve; children?: ComponentChildren }) {
+  const recette = recetteDuBatch(portions)
+  const { kcal, proteinesG } = valeursParPortion(recette, portions.legumes)
+  const nombre = portions.repas.length
+  return (
+    <li class="batch">
+      <h3>{recette.nom}</h3>
+      <p>
+        <strong>
+          {nombre} portion{nombre > 1 && 's'} de la Réserve
+        </strong>
+        , {libellePeriode(portions.repas)}
+      </p>
+      <p>
+        Déjà cuisiné : à sortir du congélateur{' '}
+        {nombre > 1 ? 'la veille de chaque repas' : formaterJour(versDate(ajouterJours(portions.repas[0]!.date, -1)))}
+      </p>
+      <AlimentsPrincipaux portion={portions} />
+      <p class="discret">
+        Par portion : {formaterNombre(kcal)} kcal, {formaterNombre(proteinesG)} g de protéines.
       </p>
       {children}
     </li>
@@ -488,16 +605,18 @@ function ChoixLegumes({
   )
 }
 
-function RepasNonCouverts({ menu: { batchs, repasNonCouverts } }: { menu: MenuSemaine }) {
+function RepasNonCouverts({ menu }: { menu: MenuSemaine }) {
+  const { repasNonCouverts } = menu
+  const couvreDesRepas = repasCouverts(menu).length > 0
   if (repasNonCouverts.length === 0) {
-    return batchs.length > 0 ? null : (
+    return couvreDesRepas ? null : (
       <EtatVide titre="Rien à cuisiner cette semaine">
         Tous les déjeuners et dîners sont des Repas hors plan. Décochez-en pour qu’un Batch les couvre.
       </EtatVide>
     )
   }
   const liste = repasNonCouverts.map(libelleRepas).join(', ')
-  return batchs.length > 0 ? (
+  return couvreDesRepas ? (
     <p class="alerte">
       Sans Batch : {liste}. Aucune Recette ne peut couvrir ces repas en respectant votre Profil et les 3 jours au frigo.
     </p>

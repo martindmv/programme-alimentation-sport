@@ -87,11 +87,11 @@ Une Recette cuisinée en une seule fois en au moins 3 portions (4 ou plus de pr�
 _Avoid_: Fournée, restes, meal prep
 
 **Réserve**:
-Le stock de portions de Batch surgelées, utilisé en priorité pour couvrir les Repas principaux des semaines suivantes.
+Le stock de portions de Batch surgelées, utilisé en priorité pour couvrir les derniers Repas principaux des Menus suivants. Une portion y entre quand on confirme l'avoir congelée ; elle est proposée à partir de 2 semaines après sa cuisson, et pendant 3 mois.
 _Avoid_: Congélo, stock, restes
 
 **Menu de la semaine**:
-L'ensemble des Batchs proposés le jour des courses pour couvrir la semaine, modifiable puis validé ; la validation produit la Liste de courses.
+L'ensemble des Batchs et des portions de la Réserve proposés le jour des courses pour couvrir la semaine, modifiable puis validé ; la validation produit la Liste de courses.
 _Avoid_: Planning repas, meal plan
 
 **Liste de courses**:

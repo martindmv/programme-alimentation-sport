@@ -35,7 +35,7 @@ const foot = (jour: string) => ({ jour, sport: 'foot' })
 const tennis = (jour: string) => ({ jour, sport: 'tennis' })
 
 describe('Collation d’un jour de Sport annexe', () => {
-  const rien: Suivi = { repasHorsPlan: [], manges: [], cuissons: [] }
+  const rien: Suivi = { repasHorsPlan: [], manges: [], cuissons: [], reserve: [] }
   const collation = (
     jour: string,
     sports: { jour: string; sport: string }[],
