@@ -1304,10 +1304,6 @@ button.reponse:hover:not(:disabled) {
   margin-left: auto;
 }
 
-.rappel {
-  margin: 0;
-}
-
 /* Reste au-dessus de la navigation : l'effet d'une déclaration se lit où que l'on soit dans la page. */
 .annonce {
   position: sticky;
@@ -1387,6 +1383,18 @@ button.reponse:hover:not(:disabled) {
 }
 
 .explication p {
+  margin: 0;
+}
+
+.fiche-conseil .texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  max-width: var(--largeur-texte);
+  padding-bottom: var(--e-3);
+}
+
+.fiche-conseil .texte p {
   margin: 0;
 }
 

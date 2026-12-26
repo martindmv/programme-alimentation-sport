@@ -1,5 +1,6 @@
 import { EXERCICES } from '../entrainement/catalogue-exercices'
 import { DECHARGE, type MotifDecharge } from '../entrainement/decharge'
+import { FicheDecharge } from './fiches-conseils'
 
 /** Pourquoi la Séance est allégée, et comment. */
 export function ExplicationDecharge({ motif }: { motif: MotifDecharge }) {
@@ -14,6 +15,7 @@ export function ExplicationDecharge({ motif }: { motif: MotifDecharge }) {
         Pendant {dureeJours} jours, une série de moins par exercice et des charges baissées de{' '}
         {Math.round((1 - partCharge) * 100)} % : de quoi récupérer pour repartir.
       </p>
+      <FicheDecharge />
     </div>
   )
 }

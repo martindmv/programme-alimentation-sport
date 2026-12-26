@@ -61,12 +61,17 @@ export function estToutFait(suivie: SeanceSuivie): boolean {
   return suivie.exercices.every(estComplet)
 }
 
+/** Le repos après une série de cet exercice, en secondes. */
+export function reposApresSerieS(exercice: IdExercice): number {
+  return REPOS_S[MOUVEMENTS[EXERCICES[exercice].mouvement].type]
+}
+
 /** Note une série de plus et lance le repos, sauf après la toute dernière. */
 export function noterSerie(suivie: SeanceSuivie, exercice: IdExercice, serie: SerieFaite, maintenant: Date): SeanceSuivie {
   if (estComplet(exerciceSuivi(suivie, exercice))) throw new Error(`Toutes les séries de « ${exercice} » sont déjà faites.`)
   const suite = modifierSeries(sansRepos(suivie), exercice, (series) => [...series, serie])
   if (estToutFait(suite)) return suite
-  const reposMs = REPOS_S[MOUVEMENTS[EXERCICES[exercice].mouvement].type] * 1000
+  const reposMs = reposApresSerieS(exercice) * 1000
   return { ...suite, finRepos: new Date(maintenant.getTime() + reposMs).toISOString() }
 }
 
