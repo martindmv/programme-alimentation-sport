@@ -52,6 +52,40 @@ export function chargeRetenue({ series }: Pick<ExerciceSuivi, 'series'>): number
   return series.at(-1)?.chargeKg
 }
 
+/** Les exercices déjà faits, le plus récemment pratiqué en premier. `faites` : dans l'ordre. */
+export function exercicesPratiques(faites: readonly SeanceSuivie[]): IdExercice[] {
+  return [
+    ...new Set(faites.toReversed().flatMap((s) => s.exercices.filter((e) => e.series.length > 0).map((e) => e.exercice))),
+  ]
+}
+
+export interface PointProgression {
+  jour: JourIso
+  /** La charge retenue, en kg ; sans charge réglable, les répétitions tenues à toutes les séries. */
+  valeur: number
+  decharge: boolean
+}
+
+/**
+ * Ce qui progresse à cet exercice, d'une exécution à l'autre : la charge ou, sans charge
+ * réglable, les répétitions. Un point par jour : celui de la dernière exécution.
+ */
+export function courbeExercice(faites: readonly SeanceSuivie[], id: IdExercice): PointProgression[] {
+  const reglable = aChargeReglable(id)
+  const points = new Map<JourIso, PointProgression>()
+  for (const execution of historiqueExercice(faites, id)) {
+    const { jour, decharge } = execution
+    const valeur = reglable ? chargeRetenue(execution) : repetitionsTenues(execution)
+    if (valeur !== undefined) points.set(jour, { jour, valeur, decharge })
+  }
+  return [...points.values()]
+}
+
+/** Les répétitions tenues à toutes les séries : celles de la plus faible. */
+function repetitionsTenues({ series }: Pick<ExerciceSuivi, 'series'>): number {
+  return Math.min(...series.map((s) => s.reps))
+}
+
 /** Toutes les séries prévues sont faites, à la charge retenue au moins, avec `reps` répétitions au moins. */
 function atteintPartout(execution: ExerciceSuivi, reps: number): boolean {
   const charge = chargeRetenue(execution) ?? 0
@@ -110,8 +144,8 @@ export function objectifExercice(id: IdExercice, faites: readonly SeanceSuivie[]
 }
 
 /** Monte d'un cran au-dessus de ce qui vient d'être tenu à toutes les séries, sans dépasser le plafond. */
-function fourchetteSuivante({ min, max }: Fourchette, { series }: ExerciceSuivi, plafond: number): Fourchette {
-  const tenu = Math.min(...series.map((s) => s.reps))
+function fourchetteSuivante({ min, max }: Fourchette, execution: ExerciceSuivi, plafond: number): Fourchette {
+  const tenu = repetitionsTenues(execution)
   const nouveauMax = Math.min(plafond, Math.max(max, tenu) + HAUSSE_REPETITIONS)
   return { min: nouveauMax - (max - min), max: nouveauMax }
 }
