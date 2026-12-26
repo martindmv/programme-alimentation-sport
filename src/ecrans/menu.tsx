@@ -23,6 +23,7 @@ import {
   datesDeCourses,
   estAJour,
   estAgrandi,
+  estPoisson,
   garderLot,
   memeRepas,
   menuEnCours,
@@ -52,6 +53,7 @@ import { baseApp } from '../stockage/base-app'
 import { enregistrerMenu, lireMenus } from '../stockage/menus'
 import { lireSportsDeclares } from '../stockage/sports'
 import { declarerRepasHorsPlan, enregistrerLot, lireSuivi } from '../stockage/suivi'
+import { FichePoisson } from './fiches-conseils'
 import { RepasHorsPlan, libelleGlissement, libelleRepas, libelleSurplus } from './repas-hors-plan'
 import { useRepriseUnAutreJour } from './reprise'
 import { Reserve } from './reserve'
@@ -524,6 +526,7 @@ function Batch({
         {recette.tempsPassifMin > 0 && `, puis ${recette.tempsPassifMin} min de cuisson sans surveillance`}. Par
         portion : {formaterNombre(kcal)} kcal, {formaterNombre(proteinesG)} g de protéines.
       </p>
+      {estPoisson(recette) && <FichePoisson />}
       {children}
     </li>
   )
@@ -568,6 +571,7 @@ function DeLaReserve({ portions, children }: { portions: PortionsDeReserve; chil
       <p class="discret">
         Par portion : {formaterNombre(kcal)} kcal, {formaterNombre(proteinesG)} g de protéines.
       </p>
+      {estPoisson(recette) && <FichePoisson />}
       {children}
     </li>
   )

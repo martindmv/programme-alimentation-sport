@@ -14,6 +14,7 @@ import { optionsDeSaison, valeursParPortion } from '../alimentation/recettes'
 import { BarreCalories } from '../composants/barre-calories'
 import { Bouton, BoutonMange } from '../composants/bouton'
 import { Champ } from '../composants/champ'
+import { FicheConseil } from '../composants/fiche-conseil'
 import { Graphique } from '../composants/graphique'
 import { Chargement, EtatVide, Erreur } from '../composants/etats'
 import { Pastille } from '../composants/pastille'
@@ -263,6 +264,13 @@ export function Vitrine() {
           points={charges}
           lectures={charges}
         />
+      </section>
+
+      <section aria-labelledby="v-fiches">
+        <h2 id="v-fiches">Fiches conseils</h2>
+        <FicheConseil titre="Hydratation : 1,5 à 2 L d’eau par jour" source="ANSES">
+          <p>Un ou deux paragraphes courts, lus là où ils servent. La source reste sans lien.</p>
+        </FicheConseil>
       </section>
 
       <section aria-labelledby="v-etats">

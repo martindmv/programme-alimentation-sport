@@ -135,3 +135,9 @@ _Avoid_: Check-in, ajustement
 **Mensurations**:
 Tours de taille et de bras, relevés de façon optionnelle et ponctuelle.
 _Avoid_: Mesures
+
+### Conseils
+
+**Fiche conseil**:
+Un court texte factuel, avec sa source, lu à l'endroit de l'app où il sert (sommeil, poisson, échauffement, compléments alimentaires…). Elle explique ou informe, sans jamais modifier le plan.
+_Avoid_: Astuce, article, aide

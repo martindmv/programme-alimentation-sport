@@ -346,7 +346,7 @@ interface Candidate {
   poisson: boolean
 }
 
-function estPoisson(recette: Recette): boolean {
+export function estPoisson(recette: Recette): boolean {
   return recette.etiquettes.includes('poisson')
 }
 

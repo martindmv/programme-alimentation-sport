@@ -31,6 +31,7 @@ import { ECHAUFFEMENT_MIN, nomSeance, remplacantsPossibles } from '../entraineme
 import { formaterJour } from '../format'
 import { lireNombre, type LieuEntrainement } from '../profil/profil'
 import { ExplicationDecharge } from './explication-decharge'
+import { FicheEchauffement, FicheRepos } from './fiches-conseils'
 
 const CHARGE_MAX_KG = 500
 const REPS_MAX = 100
@@ -77,10 +78,13 @@ export function SeanceEnCours({ suivie, faites, aujourdhui, lieu, onModifier, on
       {suivie.decharge && <ExplicationDecharge motif={suivie.decharge} />}
 
       {premier && (
-        <details class="echauffement" open={!commencee}>
-          <summary>Échauffement, {ECHAUFFEMENT_MIN} min</summary>
-          <Echauffement lieu={lieu} exercice={premier.exercice} chargeKg={objectif(premier.exercice).chargeKg} />
-        </details>
+        <div>
+          <details class="echauffement" open={!commencee}>
+            <summary>Échauffement, {ECHAUFFEMENT_MIN} min</summary>
+            <Echauffement lieu={lieu} exercice={premier.exercice} chargeKg={objectif(premier.exercice).chargeKg} />
+          </details>
+          <FicheEchauffement />
+        </div>
       )}
 
       <ol class="exercices">
@@ -211,6 +215,7 @@ function Exercice({
           Chercher une vidéo
         </a>
       </details>
+      <FicheRepos exercice={exercice} />
 
       {series.length > 0 && (
         <ol class="series-faites" aria-label="Séries faites">

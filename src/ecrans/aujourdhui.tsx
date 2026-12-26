@@ -53,6 +53,7 @@ import {
   supprimerLot,
 } from '../stockage/suivi'
 import { AFaire } from './a-faire'
+import { FicheComplements, FicheHydratation, FicheLegumes, FicheSommeil } from './fiches-conseils'
 import { RepasHorsPlan, libelleGlissement } from './repas-hors-plan'
 import { useRepriseUnAutreJour } from './reprise'
 
@@ -220,9 +221,12 @@ export function Aujourdhui({ profil, onProfil }: { profil: Profil; onProfil: (pr
               repasHorsPlan={suivi.repasHorsPlan}
               onDeclarer={(repas, horsPlan) => void declarer(repas, horsPlan)}
             />
-            <p class="discret rappel">
-              Chaque jour compte aussi : 7 à 9 h de sommeil, de l’eau régulièrement, des légumes midi et soir.
-            </p>
+            <section aria-labelledby="titre-quotidien">
+              <h2 id="titre-quotidien">Chaque jour compte aussi</h2>
+              <FicheSommeil />
+              <FicheHydratation />
+              <FicheLegumes />
+            </section>
           </>
         }
       />
@@ -475,6 +479,7 @@ function ObjectifJour({
           Toutes les 2 semaines, un Bilan révise ces chiffres selon l’évolution du Poids tendance.
         </p>
       </details>
+      <FicheComplements />
     </section>
   )
 }
