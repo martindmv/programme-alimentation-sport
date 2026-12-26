@@ -1,6 +1,6 @@
 import { recetteDuBatch, surplusDuBatch, type BatchSuivi, type MenuSuivi, type Surplus } from '../alimentation/glissement'
 import { memeRepas, type RepasPrincipal } from '../alimentation/menu'
-import { versDate, type JourIso } from '../dates'
+import { ajouterJours, versDate, type JourIso } from '../dates'
 import { formaterJour, formaterJourCourt } from '../format'
 import { majuscule } from '../profil/profil'
 
@@ -17,28 +17,41 @@ export function libelleSurplus({ portions, aCongeler, jusquau }: Surplus): strin
     : `${nombre} en trop, à manger au plus tard ${formaterJourCourt(versDate(jusquau))}`
 }
 
+const parmi = (liste: readonly RepasPrincipal[], repas: RepasPrincipal) => liste.some((r) => memeRepas(r, repas))
+
 /** Ce que la déclaration d'un Repas hors plan, ou son annulation, a changé aux portions. */
 export function libelleGlissement(
   avant: readonly MenuSuivi[],
   apres: readonly MenuSuivi[],
   horsPlan: boolean,
   congelateur: boolean,
+  aujourdhui: JourIso,
 ): string {
   const batchs = (suivis: readonly MenuSuivi[]): BatchSuivi[] => suivis.flatMap((m) => m.batchs)
   const anciens = batchs(avant)
   const nouveaux = batchs(apres)
-  const repas = (liste: readonly BatchSuivi[]) => JSON.stringify(liste.map((b) => b.repas))
-  const bouge = repas(anciens) !== repas(nouveaux)
+  const deLaReserve = (suivis: readonly MenuSuivi[]) => suivis.flatMap((m) => m.reserve.flatMap((r) => r.repas))
+  const repas = (suivis: readonly MenuSuivi[]) =>
+    JSON.stringify([...batchs(suivis).map((b) => b.repas), deLaReserve(suivis)])
+  const bouge = repas(avant) !== repas(apres)
   if (!horsPlan) return `Repas hors plan annulé.${bouge ? ' Les portions reprennent leur place.' : ''}`
 
   const laissees = nouveaux.flatMap((batch, i) => {
     const surplus = surplusDuBatch(batch, congelateur)
-    const deja = anciens[i]!.portions - anciens[i]!.repas.length
+    const deja = surplusDuBatch(anciens[i]!, congelateur)?.portions ?? 0
     return surplus && surplus.portions > deja
       ? [`«\u00a0${recetteDuBatch(batch).nom}\u00a0»\u00a0: ${libelleSurplus({ ...surplus, portions: surplus.portions - deja })}.`]
       : []
   })
-  return ['Repas hors plan noté.', ...(bouge ? ['Les portions suivantes glissent au prochain repas libre.'] : []), ...laissees].join(' ')
+  const liberees = deLaReserve(avant).length - deLaReserve(apres).length
+  const enReserve = liberees > 0 ? [`${liberees} portion${liberees > 1 ? 's restent' : ' reste'} en Réserve.`] : []
+  // Un repas de la Réserve d'aujourd'hui ou de demain : sa portion est peut-être déjà au frigo.
+  const decongelee =
+    liberees > 0 &&
+    deLaReserve(avant).some((r) => r.date <= ajouterJours(aujourdhui, 1) && !parmi(deLaReserve(apres), r))
+      ? ['Déjà décongelée, elle ne se recongèle pas : mangez-la vite et retirez-la de la Réserve, dans le Menu.']
+      : []
+  return ['Repas hors plan noté.', ...(bouge ? ['Les portions suivantes glissent au prochain repas libre.'] : []), ...laissees, ...enReserve, ...decongelee].join(' ')
 }
 
 /** Cocher les Repas principaux pris ailleurs, à venir ou passés : ils n'ont pas de portion de Batch. */

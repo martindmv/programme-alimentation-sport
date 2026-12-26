@@ -1,5 +1,5 @@
 import { RECETTES } from '../alimentation/base-recettes'
-import type { BatchDuMenu, MenuSemaine, RepasPrincipal } from '../alimentation/menu'
+import type { BatchDuMenu, MenuSemaine, PortionsDeReserve, RepasPrincipal } from '../alimentation/menu'
 import { estJourIso } from '../dates'
 import type { Base } from './base'
 import { MAGASIN_MENUS, MAGASIN_REPAS_HORS_PLAN } from './schema'
@@ -37,22 +37,34 @@ export function estRepas(valeur: unknown): valeur is RepasPrincipal {
   return estObjet(valeur) && estJourIso(valeur.date) && (valeur.moment === 'dejeuner' || valeur.moment === 'diner')
 }
 
-/** Un Batch d'une Recette connue, avec une option valable pour chacun de ses Légumes variables. */
-function estBatch(valeur: unknown): valeur is BatchDuMenu {
+/** Une Recette connue, avec une option valable pour chacun de ses Légumes variables. */
+export function estRecetteChoisie(valeur: unknown): boolean {
   if (!estObjet(valeur)) return false
-  const { legumes, repas, portions, dateLimiteCuisson } = valeur
+  const { legumes } = valeur
   const recette = RECETTES.find((r) => r.id === valeur.recette)
   return (
     recette !== undefined &&
     Array.isArray(legumes) &&
     legumes.length === recette.legumesVariables.length &&
-    recette.legumesVariables.every((e, i) => e.options.includes(legumes[i])) &&
-    Array.isArray(repas) &&
-    repas.length > 0 &&
-    repas.every(estRepas) &&
-    Number.isInteger(portions) &&
-    estJourIso(dateLimiteCuisson)
+    recette.legumesVariables.every((e, i) => e.options.includes(legumes[i]))
   )
+}
+
+const aDesRepas = ({ repas }: Record<string, unknown>) =>
+  Array.isArray(repas) && repas.length > 0 && repas.every(estRepas)
+
+function estBatch(valeur: unknown): valeur is BatchDuMenu {
+  return (
+    estObjet(valeur) &&
+    estRecetteChoisie(valeur) &&
+    aDesRepas(valeur) &&
+    Number.isInteger(valeur.portions) &&
+    estJourIso(valeur.dateLimiteCuisson)
+  )
+}
+
+function estPortionsDeReserve(valeur: unknown): valeur is PortionsDeReserve {
+  return estObjet(valeur) && estRecetteChoisie(valeur) && aDesRepas(valeur) && typeof valeur.lot === 'string'
 }
 
 function estMenu(valeur: unknown): valeur is MenuSemaine {
@@ -62,6 +74,8 @@ function estMenu(valeur: unknown): valeur is MenuSemaine {
     estJourIso(valeur.jusquau) &&
     Array.isArray(valeur.batchs) &&
     valeur.batchs.every(estBatch) &&
+    (valeur.reserve === undefined || (Array.isArray(valeur.reserve) && valeur.reserve.every(estPortionsDeReserve))) &&
+    (valeur.lotsGardes === undefined || Array.isArray(valeur.lotsGardes)) &&
     Array.isArray(valeur.repasNonCouverts) &&
     valeur.repasNonCouverts.every(estRepas) &&
     Array.isArray(valeur.refusees) &&

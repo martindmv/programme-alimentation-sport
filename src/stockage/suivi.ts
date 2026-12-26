@@ -1,19 +1,26 @@
 import { MOMENTS_REPAS, type AlimentServi } from '../alimentation/journee'
-import type { Cuisson, RepasMange, Suivi } from '../alimentation/glissement'
+import type { Cuisson, LotReserve, RepasMange, Suivi } from '../alimentation/glissement'
 import type { RepasPrincipal } from '../alimentation/menu'
+import { vientDuBatch } from '../alimentation/reserve'
 import { estJourIso } from '../dates'
 import type { Base } from './base'
-import { lireRepasHorsPlan } from './menus'
-import { MAGASIN_CUISSONS, MAGASIN_REPAS_HORS_PLAN, MAGASIN_REPAS_MANGES } from './schema'
+import { estRecetteChoisie, lireRepasHorsPlan } from './menus'
+import { MAGASIN_CUISSONS, MAGASIN_REPAS_HORS_PLAN, MAGASIN_REPAS_MANGES, MAGASIN_RESERVE } from './schema'
 
 /** Tout ce qui a été déclaré au fil des jours ; les enregistrements illisibles sont ignorés. */
 export async function lireSuivi(db: Base): Promise<Suivi> {
-  const [repasHorsPlan, manges, cuissons] = await Promise.all([
+  const [repasHorsPlan, manges, cuissons, reserve] = await Promise.all([
     lireRepasHorsPlan(db),
     db.getAll(MAGASIN_REPAS_MANGES),
     db.getAll(MAGASIN_CUISSONS),
+    db.getAll(MAGASIN_RESERVE),
   ])
-  return { repasHorsPlan, manges: manges.filter(estRepasMange), cuissons: cuissons.filter(estCuisson) }
+  return {
+    repasHorsPlan,
+    manges: manges.filter(estRepasMange),
+    cuissons: cuissons.filter(estCuisson),
+    reserve: reserve.filter(estLot),
+  }
 }
 
 /**
@@ -43,10 +50,36 @@ export async function noterRepasMange(db: Base, repas: RepasMange, mange: boolea
   else await db.delete(MAGASIN_REPAS_MANGES, [repas.date, repas.id])
 }
 
-/** Note que ce Batch a été cuisiné, ou annule cette déclaration. */
+/** Note que ce Batch a été cuisiné, ou annule cette déclaration : ses portions ne sont alors plus en Réserve. */
 export async function noterCuisson(db: Base, cuisson: Cuisson, cuisine: boolean): Promise<void> {
-  if (cuisine) await db.put(MAGASIN_CUISSONS, cuisson)
-  else await db.delete(MAGASIN_CUISSONS, [cuisson.dateCourses, cuisson.recette])
+  if (cuisine) {
+    await db.put(MAGASIN_CUISSONS, cuisson)
+    return
+  }
+  const { dateCourses, recette } = cuisson
+  const tx = db.transaction([MAGASIN_CUISSONS, MAGASIN_RESERVE], 'readwrite')
+  const reserve = tx.objectStore(MAGASIN_RESERVE)
+  const lots = (await reserve.getAll()).filter(estLot).filter((l) => vientDuBatch(l, cuisson))
+  await Promise.all([
+    tx.objectStore(MAGASIN_CUISSONS).delete([dateCourses, recette]),
+    ...lots.map((l) => reserve.delete(l.id)),
+    tx.done,
+  ])
+}
+
+/** Garde ce lot de la Réserve, nouveau ou corrigé, avec la cuisson à noter en même temps. Tout est écrit, ou rien. */
+export async function enregistrerLot(db: Base, lot: LotReserve, cuisson?: Cuisson): Promise<void> {
+  const tx = db.transaction([MAGASIN_RESERVE, MAGASIN_CUISSONS], 'readwrite')
+  await Promise.all([
+    tx.objectStore(MAGASIN_RESERVE).put(lot),
+    ...(cuisson ? [tx.objectStore(MAGASIN_CUISSONS).put(cuisson)] : []),
+    tx.done,
+  ])
+}
+
+/** Oublie ce lot : ses portions n'ont pas été congelées. */
+export async function supprimerLot(db: Base, id: string): Promise<void> {
+  await db.delete(MAGASIN_RESERVE, id)
 }
 
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
@@ -81,5 +114,18 @@ function estRepasMange(valeur: unknown): valeur is RepasMange {
 function estCuisson(valeur: unknown): valeur is Cuisson {
   return (
     estObjet(valeur) && estJourIso(valeur.dateCourses) && typeof valeur.recette === 'string' && estJourIso(valeur.jour)
+  )
+}
+
+function estLot(valeur: unknown): valeur is LotReserve {
+  return (
+    estObjet(valeur) &&
+    estRecetteChoisie(valeur) &&
+    typeof valeur.id === 'string' &&
+    (valeur.dateCourses === undefined || estJourIso(valeur.dateCourses)) &&
+    estJourIso(valeur.cuisineLe) &&
+    estJourIso(valeur.congeleLe) &&
+    Number.isInteger(valeur.portions) &&
+    Number.isInteger(valeur.correction)
   )
 }

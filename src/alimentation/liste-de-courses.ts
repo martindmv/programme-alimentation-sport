@@ -20,7 +20,7 @@ import { valeursParPortion, type QuantiteIngredient } from './recettes'
 /**
  * La Liste de courses d'un Menu de la semaine validé : les ingrédients de ses
  * Batchs et des Formules de la semaine, arrondis à l'unité d'achat supérieure,
- * à TOLERANCE_UNITE près.
+ * à TOLERANCE_UNITE près. Les portions de la Réserve n'y ajoutent rien.
  *
  * Elle se recalcule depuis le Menu, figé avec son Objectif nutritionnel, et les
  * Formules préférées du Profil : seuls les articles cochés sont stockés
@@ -110,7 +110,7 @@ export function unitesPour(g: number, achat: UniteAchat): number {
 
 // ———————————————————— Batchs ————————————————————
 
-const recetteDe = (batch: BatchDuMenu) => RECETTES.find((r) => r.id === batch.recette)!
+const recetteDe = (batch: Pick<BatchDuMenu, 'recette'>) => RECETTES.find((r) => r.id === batch.recette)!
 
 /** Les ingrédients du Batch pour toutes ses portions, avec le légume choisi pour chaque Légume variable. */
 function besoinsDuBatch(batch: BatchDuMenu, dateCourses: JourIso): Besoin[] {
@@ -133,8 +133,8 @@ export function conservationJours({ aCuisinerVite, rayon }: Ingredient): number 
 // ———————————————————— Formules ————————————————————
 
 function besoinsDesFormules(menu: MenuSemaine, profil: Profil): Besoin[] {
-  const { dateCourses, jusquau, batchs, objectif = calculerObjectifNutritionnel(profil) } = menu
-  const portions = batchs.map((batch) => ({ batch, valeurs: valeursParPortion(recetteDe(batch), batch.legumes) }))
+  const { dateCourses, jusquau, batchs, reserve = [], objectif = calculerObjectifNutritionnel(profil) } = menu
+  const portions = [...batchs, ...reserve].map((batch) => ({ batch, valeurs: valeursParPortion(recetteDe(batch), batch.legumes) }))
   const moyenne = moyenneDesValeurs(portions.map((p) => p.valeurs))
   // Un repas que ce Menu ne couvre pas compte comme une portion moyenne : un
   // Repas hors plan n'est pas compensé, il ne grossit donc pas les Formules.

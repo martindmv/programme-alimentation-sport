@@ -20,7 +20,7 @@ import { additionnerValeurs } from './ingredients'
 import { cuissonUnJourDeSport, nomsDesSports, type CuissonUnJourDeSport } from './jour-de-sport'
 import { alimentsDePortion, composerJournee, type Journee, type RepasDuJour, type RepasPrincipalServi } from './journee'
 import { conservationJours } from './liste-de-courses'
-import { memeRepas, type MenuSemaine, type MomentPrincipal } from './menu'
+import { memeRepas, type MenuSemaine, type MomentPrincipal, type RepasPrincipal } from './menu'
 import { calculerObjectifNutritionnel } from './objectif'
 import type { QuantiteIngredient, Recette } from './recettes'
 
@@ -59,11 +59,11 @@ export function journeeDuJour({
     if (suivi.repasHorsPlan.some((r) => memeRepas(r, repas))) return SANS_PORTION['hors-plan']
     const portion = portionDuRepas(suivis, repas)
     if (!portion) return SANS_PORTION[menuDuRepas(menus, repas) ? 'sans-batch' : 'sans-menu']
-    const { batch, recette, numero } = portion
+    const { recette, legumes, precision } = portion
     return {
       plat: recette.nom,
-      precision: `portion ${numero} sur ${batch.portions}`,
-      aliments: alimentsDePortion(recette, batch.legumes),
+      precision,
+      aliments: alimentsDePortion(recette, legumes),
       recette: recette.id,
     }
   }
@@ -175,18 +175,38 @@ export function aSortirDuCongelateur(
   })
 }
 
+export interface PortionsADecongeler {
+  recette: Recette
+  /** Les repas de demain qu'elles couvrent, un par portion. */
+  repas: RepasPrincipal[]
+}
+
+/** Les portions de la Réserve à passer au frigo aujourd'hui, la veille de leurs repas. */
+export function portionsADecongeler(suivis: readonly MenuSuivi[], aujourdhui: JourIso): PortionsADecongeler[] {
+  const demain = ajouterJours(aujourdhui, 1)
+  return suivis
+    .flatMap((m) => m.reserve)
+    .map((portions) => ({ recette: recetteDuBatch(portions), repas: portions.repas.filter((r) => r.date === demain) }))
+    .filter(({ repas }) => repas.length > 0)
+}
+
 export interface PortionsEnTrop extends Surplus {
+  /** Le jour des courses du Menu d'où vient le Batch. */
+  dateCourses: JourIso
+  batch: BatchSuivi
   recette: Recette
 }
 
 /** Les portions déjà cuisinées qui n'auront pas de repas à temps, tant qu'on peut encore les congeler ou les manger. */
 export function portionsEnTrop(suivis: readonly MenuSuivi[], aujourdhui: JourIso, congelateur: boolean): PortionsEnTrop[] {
   return suivis
-    .flatMap((m) => m.batchs)
+    .flatMap(({ dateCourses, batchs }) => batchs.map((batch) => ({ dateCourses, batch })))
     // Sans déclaration, un Batch est supposé cuisiné le jour de sa Date limite.
-    .filter((b) => b.cuisineLe !== undefined || b.dateLimiteCuisson < aujourdhui)
-    .flatMap((batch) => {
+    .filter(({ batch }) => batch.cuisineLe !== undefined || batch.dateLimiteCuisson < aujourdhui)
+    .flatMap(({ dateCourses, batch }) => {
       const surplus = surplusDuBatch(batch, congelateur)
-      return surplus && aujourdhui <= surplus.jusquau ? [{ recette: recetteDuBatch(batch), ...surplus }] : []
+      return surplus && aujourdhui <= surplus.jusquau
+        ? [{ dateCourses, batch, recette: recetteDuBatch(batch), ...surplus }]
+        : []
     })
 }

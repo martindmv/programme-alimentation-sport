@@ -1,8 +1,15 @@
 import { useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { INGREDIENTS } from '../alimentation/catalogue-ingredients'
-import { aSortirDuCongelateur, batchsACuisiner, portionsEnTrop, type BatchACuisiner } from '../alimentation/du-jour'
-import { surplusDuBatch, type Cuisson, type MenuSuivi } from '../alimentation/glissement'
+import {
+  aSortirDuCongelateur,
+  batchsACuisiner,
+  portionsADecongeler,
+  portionsEnTrop,
+  type BatchACuisiner,
+  type PortionsEnTrop,
+} from '../alimentation/du-jour'
+import { recetteDuBatch, surplusDuBatch, type Cuisson, type LotReserve, type MenuSuivi } from '../alimentation/glissement'
 import { conseilCuisson, nomsDesSports } from '../alimentation/jour-de-sport'
 import { libelleBesoin } from '../alimentation/liste-de-courses'
 import type { MenuSemaine } from '../alimentation/menu'
@@ -28,8 +35,11 @@ export function AFaire({
   sports,
   seances,
   poids,
+  reserve,
   onPesee,
   onCuisine,
+  onCongeler,
+  onAnnulerCongelation,
 }: {
   profil: Profil
   aujourdhui: JourIso
@@ -38,8 +48,11 @@ export function AFaire({
   sports: readonly SportDeclare[]
   seances: readonly SeanceSuivie[]
   poids: SuiviPoids
+  reserve: readonly LotReserve[]
   onPesee: (pesee: Pesee) => Promise<boolean>
   onCuisine: (cuisson: Cuisson, cuisine: boolean) => void
+  onCongeler: (portions: PortionsEnTrop) => void
+  onAnnulerCongelation: (lot: LotReserve) => void
 }) {
   return (
     <section class="a-faire" aria-labelledby="titre-a-faire">
@@ -70,15 +83,55 @@ export function AFaire({
             <p class="discret">À mettre au frigo pour cuisiner « {recette.nom} » demain.</p>
           </Tache>
         ))}
-        {portionsEnTrop(suivis, aujourdhui, profil.congelateur).map(({ recette, ...surplus }) => (
-          <Tache key={`surplus ${recette.id}`} titre={recette.nom}>
-            <p>{libelleSurplus(surplus)}</p>
+        {portionsADecongeler(suivis, aujourdhui).map(({ recette, repas }) => (
+          <Tache key={`decongeler ${recette.id}`} titre="À sortir du congélateur">
+            <p>
+              {recette.nom}, {repas.length} portion{repas.length > 1 && 's'} de la Réserve
+            </p>
             <p class="discret">
-              Pas de repas libre à temps pour {surplus.portions > 1 ? 'elles' : 'elle'}.
-              {surplus.aCongeler && ` À faire au plus tard ${formaterJourCourt(versDate(surplus.jusquau))}.`}
+              À mettre au frigo pour demain {repas.map((r) => (r.moment === 'dejeuner' ? 'midi' : 'soir')).join(' et ')}.
             </p>
           </Tache>
         ))}
+        {portionsEnTrop(suivis, aujourdhui, profil.congelateur).map((enTrop) => (
+          <Tache key={`surplus ${enTrop.recette.id}`} titre={enTrop.recette.nom}>
+            <p>{libelleSurplus(enTrop)}</p>
+            <p class="discret">
+              Pas de repas libre à temps pour {enTrop.portions > 1 ? 'elles' : 'elle'}.
+              {enTrop.aCongeler && ` À faire au plus tard ${formaterJourCourt(versDate(enTrop.jusquau))}.`}
+            </p>
+            {enTrop.aCongeler && (
+              <Bouton
+                variante="secondaire"
+                aria-label={`C’est congelé : ${enTrop.recette.nom}`}
+                onClick={() => onCongeler(enTrop)}
+              >
+                C’est congelé
+              </Bouton>
+            )}
+          </Tache>
+        ))}
+        {reserve
+          .filter((lot) => lot.congeleLe === aujourdhui && lot.dateCourses !== undefined)
+          .map((lot) => (
+            <Tache
+              key={lot.id}
+              titre="Mis en Réserve"
+              action={
+                <Bouton
+                  variante="discret"
+                  aria-label={`Annuler la mise en Réserve : ${recetteDuBatch(lot).nom}`}
+                  onClick={() => onAnnulerCongelation(lot)}
+                >
+                  Annuler
+                </Bouton>
+              }
+            >
+              <p>
+                {recetteDuBatch(lot).nom}, {lot.portions} portion{lot.portions > 1 && 's'}
+              </p>
+            </Tache>
+          ))}
       </ul>
     </section>
   )

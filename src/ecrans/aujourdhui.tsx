@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
-import { journeeDuJour, versRepasMange } from '../alimentation/du-jour'
-import { declarerHorsPlan, repasDuMenu, suivreMenus, type Cuisson, type Suivi } from '../alimentation/glissement'
+import { journeeDuJour, versRepasMange, type PortionsEnTrop } from '../alimentation/du-jour'
+import {
+  declarerHorsPlan,
+  repasDuMenu,
+  suivreMenus,
+  type Cuisson,
+  type LotReserve,
+  type Suivi,
+} from '../alimentation/glissement'
 import {
   MOMENTS_REPAS,
   alimentsManges,
@@ -19,6 +26,7 @@ import {
   calculerObjectifNutritionnel,
   type ObjectifNutritionnel,
 } from '../alimentation/objectif'
+import { congeler, vientDuBatch } from '../alimentation/reserve'
 import { BarreCalories } from '../composants/barre-calories'
 import { Bouton, BoutonMange, Coche } from '../composants/bouton'
 import { Chargement, Erreur } from '../composants/etats'
@@ -36,7 +44,14 @@ import { lireMenus } from '../stockage/menus'
 import { enregistrerPesee, lireSuiviPoids } from '../stockage/pesees'
 import { lireSeances } from '../stockage/seances'
 import { lireSportsDeclares } from '../stockage/sports'
-import { declarerRepasHorsPlan, lireSuivi, noterCuisson, noterRepasMange } from '../stockage/suivi'
+import {
+  declarerRepasHorsPlan,
+  enregistrerLot,
+  lireSuivi,
+  noterCuisson,
+  noterRepasMange,
+  supprimerLot,
+} from '../stockage/suivi'
 import { AFaire } from './a-faire'
 import { RepasHorsPlan, libelleGlissement } from './repas-hors-plan'
 import { useRepriseUnAutreJour } from './reprise'
@@ -135,16 +150,32 @@ export function Aujourdhui({ profil, onProfil }: { profil: Profil; onProfil: (pr
   const declarer = async (repas: RepasPrincipal, horsPlan: boolean) => {
     const { suivi: suite, cuissons } = declarerHorsPlan(menus, suivi, repas, horsPlan, aujourdhui)
     if (await ecrire((db) => declarerRepasHorsPlan(db, repas, horsPlan, cuissons), { suivi: suite })) {
-      setAnnonce(libelleGlissement(suivis, suivreMenus(menus, suite), horsPlan, profil.congelateur))
+      setAnnonce(libelleGlissement(suivis, suivreMenus(menus, suite), horsPlan, profil.congelateur, aujourdhui))
     }
   }
 
   const cuisiner = (cuisson: Cuisson, cuisine: boolean) => {
     const autres = suivi.cuissons.filter((c) => c.dateCourses !== cuisson.dateCourses || c.recette !== cuisson.recette)
     return ecrire((db) => noterCuisson(db, cuisson, cuisine), {
-      suivi: { ...suivi, cuissons: cuisine ? [...autres, cuisson] : autres },
+      suivi: cuisine
+        ? { ...suivi, cuissons: [...autres, cuisson] }
+        : { ...suivi, cuissons: autres, reserve: suivi.reserve.filter((l) => !vientDuBatch(l, cuisson)) },
     })
   }
+
+  const mettreEnReserve = (portions: PortionsEnTrop) => {
+    const { lot, cuisson } = congeler(portions, suivi, aujourdhui)
+    return ecrire((db) => enregistrerLot(db, lot, cuisson), {
+      suivi: {
+        ...suivi,
+        cuissons: cuisson ? [...suivi.cuissons, cuisson] : suivi.cuissons,
+        reserve: [...suivi.reserve.filter((l) => l.id !== lot.id), lot],
+      },
+    })
+  }
+
+  const annulerMiseEnReserve = ({ id }: LotReserve) =>
+    ecrire((db) => supprimerLot(db, id), { suivi: { ...suivi, reserve: suivi.reserve.filter((l) => l.id !== id) } })
 
   // Un Bilan révise le Profil : la journée affichée suit aussitôt le nouvel Objectif nutritionnel.
   const peser = (pesee: Pesee) =>
@@ -175,8 +206,11 @@ export function Aujourdhui({ profil, onProfil }: { profil: Profil; onProfil: (pr
             sports={sports}
             seances={seances}
             poids={poids}
+            reserve={suivi.reserve}
             onPesee={peser}
             onCuisine={(cuisson, cuisine) => void cuisiner(cuisson, cuisine)}
+            onCongeler={(portions) => void mettreEnReserve(portions)}
+            onAnnulerCongelation={(lot) => void annulerMiseEnReserve(lot)}
           />
         }
         apresRepas={
